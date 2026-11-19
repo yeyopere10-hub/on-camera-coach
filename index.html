@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>On Camera Coach</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Coach">
+<meta name="theme-color" content="#0a0907">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<script type="importmap">{"imports":{"onnxruntime-web/webgpu":"./ort/ort.wasm.bundle.min.mjs","onnxruntime-common":"./ort/ort.wasm.bundle.min.mjs"}}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0907;--bg2:#13110d;--card:#1a1712;--card2:#221e17;--line:#2f2a20;
+  --gold:#d6b25e;--gold2:#f3d98b;--lime:#b8ff3c;--red:#ff5d5d;--redbg:#3a1416;--grn:#58e08a;--grnbg:#10301d;
+  --text:#f5efe2;--mute:#a39a86;--dim:#6f6756;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;font-size:16px}
+body{background:radial-gradient(120% 60% at 50% -10%,#2a2213 0%,var(--bg) 60%) fixed;min-height:100vh}
+#app{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 96px)}
+h1,h2,.display{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.5px;text-transform:uppercase;margin:0}
+h1{font-size:34px;line-height:1.05}
+h2{font-size:24px;line-height:1.1}
+p{line-height:1.5;margin:0}
+.mute{color:var(--mute)} .dim{color:var(--dim)} .gold{color:var(--gold)} .lime{color:var(--lime)}
+.small{font-size:13px} .tiny{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;font-weight:700}
+.row{display:flex;gap:10px;align-items:center} .col{display:flex;flex-direction:column;gap:12px}
+.between{justify-content:space-between} .center{text-align:center}
+.mt8{margin-top:8px}.mt12{margin-top:12px}.mt16{margin-top:16px}.mt24{margin-top:24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px}
+.card.gold{border-color:#5a4a22;background:linear-gradient(160deg,#2a2213,#17140e)}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;cursor:pointer;transition:transform .12s,border-color .12s;text-align:left;color:inherit;font:inherit;width:100%}
+.tile:active{transform:scale(.98)} .tile:hover{border-color:#5a4a22}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ico{font-size:28px;line-height:1}
+.btn{appearance:none;border:0;border-radius:16px;padding:16px 18px;font:700 16px Inter,sans-serif;cursor:pointer;width:100%;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn.primary{background:var(--gold);color:#140f05;box-shadow:0 4px 0 #8a6d2b}
+.btn.primary:active{transform:translateY(2px);box-shadow:0 2px 0 #8a6d2b}
+.btn.lime{background:var(--lime);color:#0c1200;box-shadow:0 4px 0 #6c9a1d}
+.btn.ghost{background:transparent;color:var(--text);border:1.5px solid var(--line)}
+.btn.dark{background:var(--card2);color:var(--text);border:1px solid var(--line)}
+.btn.red{background:var(--red);color:#1a0505}
+.btn:disabled{opacity:.45;cursor:default}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600;cursor:pointer;color:var(--text)}
+.chip.on{border-color:var(--gold);color:var(--gold2);background:#2a2213}
+.back{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:20px;cursor:pointer;flex:none}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.top .t{flex:1;min-width:0}
+.top .t .tiny{color:var(--mute)}
+.top .t div:last-child{font-weight:700;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+textarea,input[type=text]{width:100%;background:var(--bg2);border:1.5px solid var(--line);border-radius:16px;color:var(--text);font:500 17px/1.45 Inter,sans-serif;padding:14px;resize:vertical;outline:none}
+textarea:focus,input[type=text]:focus{border-color:var(--gold)}
+.prompt{font-family:Anton,Impact,sans-serif;font-size:30px;line-height:1.12;text-transform:uppercase;text-align:center}
+.timer{font-family:Anton,Impact,sans-serif;font-size:56px;text-align:center;letter-spacing:1px}
+.timer .of{color:var(--dim)}
+.timer.live{color:var(--lime)}
+.timer.over{color:var(--red)}
+.hint{display:flex;gap:10px;align-items:flex-start;background:#1d1910;border:1px solid #3d331b;border-radius:14px;padding:12px 14px;font-size:14px;color:#e8dcbc}
+.pill{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--line)}
+.pill.r{color:var(--red);border-color:#5a2224;background:var(--redbg)}
+.pill.g{color:var(--grn);border-color:#1f5a35;background:var(--grnbg)}
+.pill.y{color:var(--gold2);border-color:#5a4a22;background:#2a2213}
+.score{font-family:Anton,Impact,sans-serif;font-size:96px;line-height:1;color:var(--lime);text-shadow:0 0 30px rgba(184,255,60,.25)}
+.bar{height:8px;border-radius:9px;background:#2a261d;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:9px;background:var(--gold)}
+.fb{border-radius:18px;padding:16px;border:1px solid var(--line);background:var(--card)}
+.fb .q{font-style:italic;color:#cfc4aa;margin-top:8px}
+.fb .better{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--grnbg);color:#a9f5c4;font-weight:600}
+.fb.bad{border-color:#4a2224}
+.fb.good{border-color:#1f5a35}
+.hscroll{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;margin:0 -18px;padding-left:18px;padding-right:18px}
+.hscroll>*{flex:0 0 86%;scroll-snap-align:start}
+.nav{position:fixed;left:0;right:0;bottom:0;background:rgba(10,9,7,.92);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:8px 10px calc(env(safe-area-inset-bottom) + 8px);display:flex;justify-content:center;z-index:5}
+.nav .in{max-width:520px;width:100%;display:flex;justify-content:space-around}
+.nav button{background:none;border:0;color:var(--dim);font:600 11px Inter;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:6px 10px;letter-spacing:.4px}
+.nav button span{font-size:22px;filter:grayscale(1);opacity:.7}
+.nav button.on{color:var(--gold)} .nav button.on span{filter:none;opacity:1}
+.bubble{max-width:85%;padding:12px 14px;border-radius:18px;line-height:1.45;font-size:16px}
+.bubble.them{background:var(--card2);border:1px solid var(--line);border-bottom-left-radius:6px;align-self:flex-start}
+.bubble.me{background:#3a2f15;border:1px solid #5a4a22;border-bottom-right-radius:6px;align-self:flex-end}
+.bubble.note{align-self:stretch;max-width:100%;background:#16200b;border:1px solid #3d5a14;color:#d8f7a8;font-size:14px}
+.chat{display:flex;flex-direction:column;gap:10px}
+.avatar{width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:36px;background:linear-gradient(140deg,#3a2f15,#1a1712);border:2px solid #5a4a22}
+.flip{perspective:1200px;cursor:pointer}
+.flip .inner{position:relative;min-height:440px;transition:transform .5s;transform-style:preserve-3d}
+.flip.on .inner{transform:rotateY(180deg)}
+.flip .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:22px;border:1px solid var(--line);background:var(--card);padding:20px;display:flex;flex-direction:column}
+.flip .rear{transform:rotateY(180deg)}
+.swap{border-radius:16px;padding:16px;flex:1;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.swap.dont{background:var(--redbg);color:#ff9a9a}
+.swap.do{background:var(--grnbg);color:#8ff0b2}
+.swap .l{font:700 22px/1.25 Inter,sans-serif;text-align:center}
+.bigemoji{font-size:110px;text-align:center;line-height:1.1}
+.spark{width:100%;height:80px}
+.dots{display:flex;gap:10px;justify-content:center}
+.dots i{width:16px;height:16px;border-radius:50%;background:#2a2213;animation:dp 1.2s infinite}
+.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes dp{0%,100%{background:#2a2213}50%{background:var(--gold)}}
+.steps .s{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.steps .s:last-child{border:0}
+.prog{display:flex;gap:6px}.prog i{flex:1;height:5px;border-radius:5px;background:#2a261d}.prog i.on{background:var(--gold)}
+video{width:100%;border-radius:18px;background:#000;max-height:60vh}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--gold);color:#140f05;padding:10px 16px;border-radius:12px;font-weight:700;z-index:10;font-size:14px}
+.hidden{display:none!important}
+.kbd{display:inline-block;padding:1px 7px;border-radius:6px;border:1px solid #5a4a22;background:#2a2213;font-size:13px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav class="nav"><div class="in">
+  <button data-tab="home" class="on"><span>🏠</span>TODAY</button>
+  <button data-tab="drills"><span>🎯</span>DRILLS</button>
+  <button data-tab="review"><span>🎬</span>REVIEW</button>
+  <button data-tab="cards"><span>📚</span>LEARN</button>
+  <button data-tab="progress"><span>📈</span>PROGRESS</button>
+</div></nav>
+
+<script>
+/* ===================== ENVIRONMENT ===================== */
+const PAGES_URL="https://yeyopere10-hub.github.io/on-camera-coach/";
+const ARTIFACT_URL="https://claude.ai/artifact/VxTmzJFpPTinm85D78A8vg";
+const HAS_ENGINE=/github\.io$|^localhost$|^127\./.test(location.hostname);
+/* ===================== CONTENT ===================== */
+const COACH = `You are the private on-camera speaking coach for Diego Pereira. Diego is the bench jeweler and the face of Pereira Jewelry in Hartford CT: custom gold, Cuban links, nameplates, grillz, pendants, diamond work, gold buying. His audience is hip hop culture and small business owners who want to look good and invest. Brand voice: bold, street smart, luxury, confident, never corny, never corporate. Pereira Jewelry does not sell moissanite, never suggest it.
+Rules for your feedback: be direct, zero fluff, no generic advice. Quote his exact words. Every fix must give him a better line he can say out loud, in his voice, short and natural. Speech came from dictation, so punctuation may be missing and some "um/uh" may have been dropped; judge the words, not the typing.`;
+
+const HOOKS = [
+ "Hook for a reel showing a 14k gold Cuban link coming off the bench",
+ "Hook for a custom grillz fitting video",
+ "Hook for a nameplate made for a client's daughter",
+ "Hook for melting old gold into a brand new pendant",
+ "Hook for a photo pendant of a client's late father",
+ "Hook for a 'how much is this chain worth' street interview",
+ "Hook for showing the difference between hollow and solid chains",
+ "Hook for a Diego Cooks Gold episode",
+ "Hook for a client picking up a piece they waited 3 weeks for",
+ "Hook for a gold buying video: someone brings in grandma's jewelry"
+];
+const TOPICS = [
+ "Why a solid gold chain costs more than the one at the mall",
+ "10k vs 14k vs 18k: which one should you buy?",
+ "Why custom takes 2 to 3 weeks",
+ "Why you should never buy a chain without knowing the weight",
+ "What happens to old gold when you trade it in",
+ "Why your first piece should be a nameplate or a Cuban",
+ "How to tell if a chain is hollow",
+ "Why jewelry can be an investment, not just a flex",
+ "What makes a grill fit right",
+ "How Pereira Jewelry started: three generations"
+];
+const SPEAK = [
+ {id:"walkthrough",prompt:"Walk the camera through a piece you just finished: what it is, the weight, why it's special",limit:45},
+ {id:"story",prompt:"Tell the story of the craziest custom order you ever got",limit:60},
+ {id:"price",prompt:"A follower comments 'why so expensive?' Answer on camera",limit:30},
+ {id:"cta",prompt:"Close a reel: tell people exactly what to do next to get their piece",limit:15},
+ {id:"podcast",prompt:"SEED podcast: open the episode in 30 seconds and tell people why to stay",limit:30},
+ {id:"legacy",prompt:"Explain what three generations of jewelers means for the customer",limit:45}
+];
+const CLIENTS = [
+ {name:"Marcus",emoji:"🧢",role:"Walk in · wants an 8mm 14k Cuban",setup:"Marcus walks in, looks at the 8mm Cuban in the case, checks the tag and says he saw one cheaper online.",goal:"Defend the price without discounting and get him to commit to a deposit.",lines:["Bro I saw an 8mm Cuban online for like half of this. Why would I pay all that here?","Aight but online they said it's real 14k too. How do I know yours is better?","Hmm. I don't know man, I gotta think about it."]},
+ {name:"Tasha",emoji:"👩🏽",role:"Mom · nameplate for her daughter's quince",setup:"Tasha wants a gold nameplate for her daughter's quinceañera in 4 weeks. She's nervous about budget.",goal:"Make her feel safe, find her budget, and lock the order with a deposit.",lines:["Hi, I want a nameplate for my daughter's quince but honestly I don't want to spend crazy money.","How much would something like that be? She wants it kind of big.","Okay... can you even get it done in 4 weeks?"]},
+ {name:"Dre",emoji:"😁",role:"Grillz customer · price shocked",setup:"Dre wants a top 6 gold grill. His friend got one for $200 at a mall kiosk.",goal:"Explain the value of real gold, fit and safety, then book the mold.",lines:["Yo how much for a top 6 in gold?","Damn. My boy got his for like 200 at the mall though.","So what's really the difference? It's teeth, they all look the same."]},
+ {name:"Ray",emoji:"👴🏾",role:"Gold seller · thinks you're lowballing",setup:"Ray brings in an old ring and two chains. He checked the spot price on his phone.",goal:"Explain payout honestly, build trust, and offer a trade in toward a new piece.",lines:["Spot price is over two thousand an ounce. Why you offering me less than that?","That's how all y'all jewelers make your money, lowballing people.","Alright, what if I put it toward something new instead?"]},
+ {name:"@jaylen.fits",emoji:"📱",role:"DM lead · photo pendant",setup:"A DM comes in: someone wants a pendant with a photo of his son. He sounds interested but vague.",goal:"Ask the right questions, give a price range, move him to a call or store visit.",lines:["yo how much for a pendant with my son's picture?","like medium size I guess. gold. how much tho","ok bet. how long does it take? I might do it for his birthday"]}
+];
+const THREADS = [
+ "Just got back from Atlanta, saw some crazy jewelry out there.",
+ "My grandpa left me his old ring but it doesn't fit me.",
+ "I'm opening my second barbershop next month.",
+ "My daughter just graduated, I wanna get her something special.",
+ "I've been saving for a chain since last year.",
+ "I'm doing a music video next week and need to look right.",
+ "My wife hates big jewelry but I love it.",
+ "I lost my chain at a concert two months ago."
+];
+const SWAPS = [
+ {d:"Hey guys, so today I'm gonna show you...",w:"Nobody waits for the intro. The first 2 seconds decide the swipe.",o:"This chain took 40 hours. Watch.",when:"The first line of any reel.",c:"You start in the action, so they stay for it."},
+ {d:"It's kind of expensive, but...",w:"You apologized for your price before they even reacted.",o:"It's $4,800. Here's exactly where that money goes.",when:"Any time you say a price.",c:"You own the number. Confidence sells."},
+ {d:"It's real gold, trust me bro.",w:"'Trust me' is what people say when they can't prove it.",o:"14 karat, stamped, tested right here on the bench. Look.",when:"When someone doubts the gold.",c:"Proof beats promises."},
+ {d:"Um, so yeah... DM me I guess.",w:"A weak ending kills the sale you just built.",o:"Want one? DM me 'GOLD' and I'll price yours today.",when:"The last line of every reel.",c:"Clear next step, zero guessing."},
+ {d:"I could probably do it cheaper but...",w:"Now they'll only remember 'cheaper'.",o:"I don't compete on cheap. I compete on what lasts.",when:"Price objections.",c:"Premium without being defensive."},
+ {d:"Sorry, it's gonna take a while.",w:"Sorry makes the wait sound like a problem.",o:"Custom takes 2 to 3 weeks because we build it from scratch, not from a catalog.",when:"Timeline questions.",c:"The wait becomes proof of quality."},
+ {d:"Whatever you want, bro.",w:"Sounds like you don't care what they get.",o:"Tell me who it's for and what it should say about them.",when:"Starting a custom consult.",c:"You're the expert guiding the story."},
+ {d:"That's a good question...",w:"It's a stall. Viewers hear you buying time.",o:"Short answer: yes. Here's why.",when:"Answering comments on camera.",c:"Fast and certain."},
+ {d:"Is that okay?",w:"Asking permission after the price invites a no.",o:"Want me to start the design today?",when:"Right after you give a price.",c:"Assumes the sale, respectfully."},
+ {d:"Everybody sells chains, but ours are good.",w:"'Good' is what everyone says.",o:"Most chains are hollow. Ours aren't. Here's the weight.",when:"Explaining what makes you different.",c:"One specific fact beats ten adjectives."},
+ {d:"Let me know what you think!",w:"Too vague. Nobody knows what to comment.",o:"Left or right, which one are you wearing? Comment.",when:"Driving comments.",c:"Easy choice, easy engagement."},
+ {d:"Buy now before it's gone!!",w:"Fake urgency sounds corny and cheap.",o:"I only make two of these a month.",when:"Creating demand.",c:"Real scarcity, luxury tone."},
+ {d:"I'm not really good on camera, but...",w:"You told them to doubt you before you started.",o:"Let me show you something.",when:"Never say the first one. Ever.",c:"Instant authority."},
+ {d:"Basically, it's like, literally the best...",w:"Filler words make you sound unsure and rushed.",o:"(pause) ...It's the best piece I've made this year.",when:"Any time you feel a filler coming.",c:"A pause sounds confident. Filler sounds nervous."},
+ {d:"We have a lot of different stuff, rings, chains, whatever.",w:"A menu is not a message.",o:"We make the piece you've been picturing since high school.",when:"'What do you guys do?'",c:"Emotion first, catalog later."},
+ {d:"My dad's been doing this for a while.",w:"You undersold 20 years and three generations.",o:"Three generations at the bench. My grandfather, my father, now me.",when:"Telling the brand story.",c:"Legacy is your edge. Say it like it."}
+];
+const BODY = [
+ {e:"👁️",n:"Lens Lock",pos:1,how:"Look into the lens, not at yourself on the screen. Put a sticker next to the lens if you need to.",when:"Every line you say to the viewer."},
+ {e:"📱",n:"Screen Stare",pos:0,how:"Eyes drift to your own face on the screen.",why:"Reads like you're avoiding the viewer. Breaks connection."},
+ {e:"💎",n:"The Hold",pos:1,how:"Bring the piece close to the lens and freeze for 2 full seconds before talking.",when:"The reveal. Let the gold do the talking."},
+ {e:"🌀",n:"The Spin",pos:0,how:"Twisting and moving the piece nonstop while you talk.",why:"The camera can't focus. Viewers never really see it."},
+ {e:"🖐️",n:"Open Hands",pos:1,how:"Hands visible, palms slightly open, gestures at chest height.",when:"Explaining price or process. Signals honesty."},
+ {e:"🤞",n:"Fidget Hands",pos:0,how:"Rubbing fingers, touching face, playing with the chain.",why:"Looks nervous, especially when you say a price."},
+ {e:"🧍",n:"Planted Stance",pos:1,how:"Feet shoulder width, weight even, shoulders back. Stop moving when you say the key line.",when:"Talking straight to camera."},
+ {e:"↔️",n:"The Sway",pos:0,how:"Rocking side to side or shifting weight.",why:"Pulls attention away from your words and the piece."},
+ {e:"➡️",n:"Lean In",pos:1,how:"Small lean toward the lens on the most important line.",when:"The price, the secret, the call to action."},
+ {e:"🙅",n:"The Barrier",pos:0,how:"Arms crossed or hands locked in front.",why:"Reads as defensive. Bad energy for a sale."},
+ {e:"😏",n:"The Finish",pos:1,how:"Say the last line, hold eye contact, small smile, then cut.",when:"End of every reel. Confidence lives in that last second."},
+ {e:"🧢",n:"Shadow Eyes",pos:0,how:"Hat brim or bad light hiding your eyes.",why:"People buy from people they can see. Light your face."}
+];
+const FILLERS = ["um","uh","uhh","umm","er","ah","like","you know","basically","literally","kind of","kinda","sort of","i mean","bro","honestly","actually","so yeah","and stuff","or whatever","you feel me","know what i'm saying","right"];
+const WEAK_OPEN = ["hey guys","what's up guys","whats up guys","so ","um","uh","today i'm gonna","today im gonna","in this video","hi everybody","what is up"];
+const CTA_WORDS = ["dm","link","pull up","come through","comment","call","book","visit","order","shop","follow","text","tap","store","bio"];
+const DRILLS = [
+ {id:"analyzer",e:"🎙️",t:"Speech Analyzer",d:"Record yourself. It listens and scores every word"},
+ {id:"hook",e:"🪝",t:"Hook Lab",d:"Say a scroll stopping first line in 5 seconds"},
+ {id:"sharpen",e:"🎯",t:"Point Sharpener",d:"Same point in 60, 30, then 15 seconds"},
+ {id:"close",e:"💰",t:"Close the Sale",d:"AI client pushes back. You close."},
+ {id:"thread",e:"🧵",t:"Thread Puller",d:"Pull on what the client shares"},
+ {id:"speak",e:"🎙️",t:"Talk to Camera",d:"Walkthroughs, stories, price answers"},
+ {id:"intro",e:"✨",t:"Intro Builder",d:"Your 1 line intro for camera and podcast"},
+ {id:"rebuild",e:"🧩",t:"Rebuild a Moment",d:"Fix a sale or video that didn't land"},
+ {id:"review",e:"🎬",t:"Review a Take",d:"Upload a video. Get graded."}
+];
+DRILLS.splice(4,0,{id:"counter",e:"🤝",t:"Counter Talk",d:"Walk ins, small talk, make them feel heard"});
+const COUNTER = [
+ {s:"A guy walks in, looks around and says:",q:"Damn, it's cold out there. Y'all open for real?",goal:"Warm welcome, then turn it toward why he came in."},
+ {s:"A regular you see at the barbershop next door says:",q:"I been seeing your videos everywhere lately, you blowing up!",goal:"Take the compliment with confidence, keep him talking."},
+ {s:"A woman picking up a repair sighs:",q:"This chain was my mom's. I was scared it couldn't be fixed.",goal:"Make her feel heard before anything else."},
+ {s:"A young guy at the case says:",q:"I'm just looking, I can't afford nothing in here yet.",goal:"Make him feel welcome now and want to come back."},
+ {s:"A client waiting on a custom piece texts:",q:"Any update? I've been waiting a minute.",goal:"Reassure, give a clear update, build excitement."},
+ {s:"Someone at an event finds out what you do:",q:"Oh you're a jeweler? That's crazy, how'd you get into that?",goal:"Tell your story in under 20 seconds and make it stick."},
+ {s:"A client trying on a chain says:",q:"I don't know... my girl's gonna kill me if I spend this.",goal:"Reflect what he's feeling, then help him decide without pressure."}
+];
+const GUIDES = [
+ {e:"🎙️",t:"Voice Control",tag:"Sound like money",secs:[
+  ["Breathe from the belly","Before you hit record, take one slow breath into your stomach, not your chest. Chest breathing makes your voice thin and rushed. Belly air gives you a deeper, steadier sound, like you're not in a hurry because you don't need to be."],
+  ["Punch words","Every sentence has one word that matters: the price, the weight, the name, the karat. Hit that word a little louder and slower. Everything else stays normal. That's how a voice sounds confident without yelling."],
+  ["Land your sentences","A lot of people trail off or go up at the end, like a question. End statements going down. 'It's 14 karat.' Down. Period. Upward endings sound like you're asking permission."],
+  ["Pace","Reels: 145 to 175 words per minute. Faster on the story, slower on numbers. If the caption can't keep up with you, you're too fast."],
+  ["Pause instead of filler","When you feel 'um', 'like', 'bro' coming, close your mouth for half a second. On camera a pause reads as power. Filler reads as nerves."],
+  ["Warm up 60 seconds","Before filming: hum for 10 seconds, lip trill for 10, then say 'big black bug bleeds blue blood' 3 times fast. It wakes up your mouth so you don't mumble the first take."]
+ ]},
+ {e:"🧱",t:"Structure Frameworks",tag:"Say it clean",secs:[
+  ["Hook, Story, Offer (your sandwich)","Hook: the most interesting fact in one line. Story: what happened or what it is, 2 to 4 short lines. Offer: exactly what to do next. Every reel, every time."],
+  ["Rule of Three","When you have a lot to say, pick 3 points max. 'Three things make this chain different: it's solid, it's hand finished, and it's built here.' People remember three."],
+  ["PREP for answers","Point, Reason, Example, Point. Use it for 'why so expensive', podcast answers, any question you get put on the spot with. Say the answer first, not last."],
+  ["Before you film","Write the hook and the last line. Only those two. The middle you can talk naturally. If the first and last lines are tight, the video works."],
+  ["Cut test","After you film, ask: if I cut this sentence, does the video lose anything? If no, cut it. Point Sharpener trains exactly this."]
+ ]},
+ {e:"💰",t:"Negotiating at the Counter",tag:"Hold your price",secs:[
+  ["What they say vs what they need","'Can you do it cheaper?' is what they say. What they actually need might be: fitting a budget, not looking dumb in front of their girl, getting it before a date. Ask: 'What are you trying to keep it around?' or 'When do you need it by?'"],
+  ["Anchor with a reason","Give the number with the reason attached. 'It's $3,200 because it's 60 grams of solid 14k and it's built by hand here.' A number with a reason holds. A naked number gets haggled."],
+  ["Trade, never just drop","If you move, get something back. 'I can do that if you put the deposit down today' or 'if you go 10k instead of 14k.' Dropping for free teaches them your price wasn't real."],
+  ["Know your walkaway","Before the conversation, know the lowest you'll take and what you'll offer instead (lighter weight, smaller size, payment plan). Then you never panic."],
+  ["Ask questions before the price","Most people jump to the number. Ask first: who's it for, what's the occasion, budget, timeline. The more they talk, the easier the close."],
+  ["Close clean","'Let's lock it in. Deposit today and I start the design this week.' Then stop talking. Silence after the ask is part of the ask."]
+ ]},
+ {e:"⚡",t:"First 3 Seconds",tag:"First impressions",secs:[
+  ["Start in the action","No intro, no 'hey guys'. Open on the gold, the flame, the reveal, or the craziest fact."],
+  ["Face lit, eyes in the lens","People decide if they trust you before you say anything. Light on your face, eyes on the lens, chin slightly down."],
+  ["Energy one notch up","The camera eats about 20% of your energy. Talk like you're excited to show a friend, not like you're reading."],
+  ["Show the piece still","Hold it close and still for 2 seconds. Movement blurs gold. Stillness makes it look expensive."],
+  ["Walk ins too","First 3 seconds at the counter: look up, smile, say something real. 'What's good, what we making today?' beats 'Can I help you?'"]
+ ]},
+ {e:"🤝",t:"Counter Small Talk",tag:"Make them feel heard",secs:[
+  ["Pull a thread","When someone tells you something, grab the specific detail and ask about it. 'My grandpa left me this ring' → 'What was he like?' Now you know what the piece means, and that's what you sell."],
+  ["Reflect before you pitch","Say back what they feel. 'Sounds like this one's really important to you.' People buy from who understands them."],
+  ["Share a little back","If it starts to feel like an interview, share a quick story of yours, then hand it back with a question."],
+  ["Close the convo smooth","'Let me take a picture of that so I can sketch something for you. What's your number?' Every chat ends with a next step."]
+ ]}
+];
+const DAILY = ["analyzer","hook","close","analyzer","counter","sharpen","review"]; // Sun..Sat
+
+/* ===================== STATE + STORAGE ===================== */
+const S = {tab:"home",sessions:[],known:{},sample:null,dict:null,db:null,userCol:null,dictTarget:null};
+function lsGet(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+S.sessions = lsGet("occ_sessions",[]);
+S.known = lsGet("occ_known",{});
+
+async function initCaps(){
+  if(!window.claude||!window.claude.use) return;
+  claude.use("sample").then(s=>{S.sample=s;if(S.tab)rerenderBadges()}).catch(()=>{});
+  claude.use("dictation").then(d=>{
+    if(!d) return; S.dict=d;
+    d.onPartial(({text})=>{const t=S.dictTarget;if(t){t.el.value=t.base+(t.base&&text?" ":"")+text}});
+    d.onFinal(({text})=>{const t=S.dictTarget;if(t&&text){t.base=(t.base?t.base+" ":"")+text;t.el.value=t.base}});
+    d.onState(({state})=>{const b=document.querySelector("[data-micbtn]");if(b)b.classList.toggle("on",state==="listening")});
+  }).catch(()=>{});
+  try{
+    const [db,user]=await Promise.all([claude.use("db"),claude.use("user")]);
+    if(!db||!user) return;
+    const id=await user.id(); if(!id) return;
+    S.userCol=db.collection("data/users/"+id);
+    const timer=setTimeout(()=>{},10000);
+    const r=await S.userCol.get(); clearTimeout(timer);
+    const arr=Array.isArray(r)?r:(r&&(r.docs||r.items||r.rows))||[];
+    const remote=[];let known=null;
+    arr.forEach(x=>{
+      const id=x.id||x.key||(x.ref&&x.ref.id);
+      let v=typeof x.data==="function"?x.data():(x.data!==undefined?x.data:x);
+      if(id==="known"||(v&&v.__known)) known=v.map||v;
+      else if(v&&v.ts&&v.drill) remote.push(v);
+    });
+    if(remote.length){
+      const seen=new Set(S.sessions.map(s=>s.id));
+      remote.forEach(s=>{if(!seen.has(s.id))S.sessions.push(s)});
+      S.sessions.sort((a,b)=>a.ts-b.ts); lsSet("occ_sessions",S.sessions);
+    }
+    if(known){S.known=Object.assign({},known,S.known);lsSet("occ_known",S.known)}
+    if(S.tab==="home"||S.tab==="progress") render();
+  }catch(e){}
+}
+function rerenderBadges(){document.querySelectorAll("[data-aibadge]").forEach(e=>e.classList.toggle("hidden",!S.sample))}
+async function saveSession(s){
+  s.id="s"+s.ts; S.sessions.push(s); lsSet("occ_sessions",S.sessions);
+  if(S.userCol){try{await S.userCol.doc(s.id).set(s)}catch(e){}}
+}
+let knownTimer=null;
+function saveKnown(){
+  lsSet("occ_known",S.known);
+  clearTimeout(knownTimer);
+  knownTimer=setTimeout(async()=>{if(S.userCol){try{await S.userCol.doc("known").set({__known:true,map:S.known})}catch(e){}}},1500);
+}
+
+/* ===================== HELPERS ===================== */
+const $=s=>document.querySelector(s);
+const app=$("#app");
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
+function topBar(label,title,onBack){return `<div class="top"><button class="back" data-back>‹</button><div class="t"><div class="tiny">${esc(label)}</div><div>${esc(title)}</div></div></div>`}
+function bindBack(fn){const b=app.querySelector("[data-back]");if(b)b.onclick=fn||(()=>go(S.tab))}
+function loading(msg){app.innerHTML=`<div class="col center" style="padding-top:30vh"><div class="dots"><i></i><i></i><i></i></div><p class="mute mt16">${esc(msg||"Coach is watching the tape...")}</p></div>`}
+function words(t){return (t.toLowerCase().match(/[a-z0-9']+/g)||[])}
+function countFillers(t){
+  const low=" "+t.toLowerCase().replace(/[^a-z' ]/g," ").replace(/\s+/g," ")+" ";
+  const hits={};let total=0;
+  FILLERS.forEach(f=>{const re=new RegExp(" "+f.replace(/'/g,"'?")+" ","g");const m=low.match(re);if(m){hits[f]=m.length;total+=m.length}});
+  return {total,hits};
+}
+function localAnalyze(text,secs,kind){
+  const w=words(text),n=w.length,mins=Math.max(secs,1)/60;
+  const wpm=secs>2?Math.round(n/mins):null;
+  const f=countFillers(text);
+  const first=text.trim().split(/[.!?\n]/)[0]||"";
+  const fw=words(first).length;
+  const lowStart=text.trim().toLowerCase();
+  const weak=WEAK_OPEN.find(x=>lowStart.startsWith(x));
+  const lastPart=w.slice(-25).join(" ");
+  const cta=CTA_WORDS.some(c=>lastPart.includes(c));
+  const fillerRate=n?f.total/n:0;
+  let pace=wpm==null?70:(wpm>=140&&wpm<=175?95:wpm<140?clamp(95-(140-wpm)*1.2,30,95):clamp(95-(wpm-175)*1.1,25,95));
+  let fill=clamp(Math.round(100-fillerRate*600),20,100);
+  let hook=clamp(100-(weak?35:0)-(fw>14?(fw-14)*4:0),20,100);
+  let ctaS=kind==="hook"?null:(cta?95:45);
+  const parts=[pace,fill,hook].concat(ctaS==null?[]:[ctaS]);
+  const score=Math.round(parts.reduce((a,b)=>a+b,0)/parts.length);
+  return {n,wpm,fillers:f,firstLine:first,firstWords:fw,weakOpen:weak,cta,sub:{Pace:Math.round(pace),Fillers:fill,Hook:Math.round(hook),...(ctaS==null?{}:{CTA:ctaS})},score};
+}
+function localFeedback(m,text){
+  const out={score:m.score,headline:"",sub:m.sub,change:[],worked:[],next:"",rewrite:""};
+  if(m.weakOpen) out.change.push({title:"Weak opener",quote:m.firstLine,fix:`You opened with "${m.weakOpen.trim()}". The viewer is gone before the good part.`,better:"Start with the most impressive fact. Example: 'This chain weighs 120 grams. Watch.'"});
+  if(m.firstWords>14) out.change.push({title:"Hook too long",quote:m.firstLine,fix:`Your first line is ${m.firstWords} words. Cut it under 12.`,better:"One fact. One promise. Stop."});
+  if(m.fillers.total>0){const top=Object.entries(m.fillers.hits).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,v])=>`"${k}" x${v}`).join(", ");out.change.push({title:"Filler words",quote:top,fix:"Replace every filler with a half second pause. Silence sounds confident.",better:"Pause... then say the line."})}
+  if(m.wpm&&m.wpm>180) out.change.push({title:"Too fast",quote:`${m.wpm} words per minute`,fix:"Slow down on numbers, prices and names. Target 145 to 175.",better:"Say the price, pause, then explain."});
+  if(m.wpm&&m.wpm<130) out.change.push({title:"Low energy pace",quote:`${m.wpm} words per minute`,fix:"Pick it up. Shorter sentences, more punch.",better:"Short line. Pause. Short line."});
+  if(m.sub.CTA!==undefined&&!m.cta) out.change.push({title:"No clear next step",quote:text.trim().split(/\s+/).slice(-10).join(" "),fix:"You never told them what to do.",better:"Want one? DM me 'GOLD' and I'll price yours today."});
+  if(!m.weakOpen&&m.firstWords<=12) out.worked.push({title:"Tight opener",quote:m.firstLine,why:"Short and direct. That's how you stop the scroll."});
+  if(m.fillers.total===0&&m.n>8) out.worked.push({title:"Clean delivery",quote:"0 fillers",why:"No crutch words. You sounded sure."});
+  if(m.wpm&&m.wpm>=140&&m.wpm<=175) out.worked.push({title:"Pace on target",quote:`${m.wpm} wpm`,why:"Right in the zone for reels."});
+  out.headline=m.score>=85?"Ready to post":m.score>=70?"Solid. Tighten it up":m.score>=55?"Getting there":"Run it back";
+  out.next=out.change[0]?out.change[0].fix:"Do the same drill again and beat this score.";
+  return out;
+}
+async function ai(prompt,schemaHint,opts){
+  if(!S.sample) throw new Error("no ai");
+  const full=COACH+"\n\n"+prompt+"\n\nReturn ONLY valid JSON matching this shape:\n"+schemaHint;
+  if(S.sample.json) return await S.sample.json(full,Object.assign({modelTier:"default"},opts||{}));
+  const r=await S.sample(full,Object.assign({modelTier:"default"},opts||{}));
+  const m=r.text.match(/\{[\s\S]*\}/);return JSON.parse(m?m[0]:r.text);
+}
+const FB_SHAPE=`{"score":0-100,"headline":"3-6 word verdict","sub":{"Hook":0-100,"Pace":0-100,"Fillers":0-100,"Clarity":0-100,"Confidence":0-100,"CTA":0-100},"change":[{"title":"short label","quote":"his exact words","fix":"what's wrong and how to fix it, 1-2 sentences","better":"the better line he should say"}],"worked":[{"title":"short label","quote":"his exact words","why":"why it worked, 1 sentence"}],"next":"one specific thing to try on the next take","rewrite":"his whole take rewritten tighter in his own voice"}`;
+
+/* ===================== NAV ===================== */
+document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>go(b.dataset.tab));
+function go(tab){
+  S.tab=tab; stopTimer(); stopDict();
+  document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
+  try{if(location.hash.slice(1)!==tab)history.replaceState(null,"","#"+tab)}catch(e){}
+  window.scrollTo(0,0);render();
+}
+function render(){({home:vHome,drills:vDrills,review:vReview,cards:vCards,progress:vProgress}[S.tab]||vHome)()}
+function startDrill(id){window.scrollTo(0,0);({analyzer:()=>dAnalyzer(),hook:dHook,sharpen:dSharpen,close:dClose,thread:dThread,speak:dSpeak,counter:dCounter,intro:dIntro,rebuild:dRebuild,review:()=>go("review")}[id])()}
+
+/* ===================== DRILL: COUNTER TALK ===================== */
+function dCounter(c){
+  c=c||pick(COUNTER);
+  app.innerHTML=`${topBar("Counter Talk","Make them feel heard")}
+  <div class="center"><div class="ico" style="font-size:54px">🤝</div><h2 class="mt12">Imagine this</h2></div>
+  <div class="card mt16"><p class="mute small">${esc(c.s)}</p><p class="mt8" style="font-size:19px;font-weight:700">“${esc(c.q)}”</p><p class="small gold mt12">🎯 ${esc(c.goal)}</p></div>
+  <button class="chip mt12" id="sw">↻ Switch scenario</button>
+  <h2 class="mt24" style="font-size:20px">Your reply</h2>
+  <textarea id="tx" rows="3" class="mt12" placeholder="I'd say... (tap 🎤 on your keyboard)"></textarea>
+  <div class="row mt12">${S.dict?'<button class="btn dark" data-micbtn id="mic" style="flex:1">🎤</button>':""}<button class="btn primary" id="send" style="flex:3">Get feedback</button></div>`;
+  bindBack();
+  const tx=$("#tx");
+  $("#sw").onclick=()=>dCounter(pick(COUNTER.filter(x=>x!==c)));
+  const mic=$("#mic");if(mic)mic.onclick=()=>{S.dictTarget={el:tx,base:tx.value.trim()};S.dict.start().catch(()=>{S.dictTarget=null})};
+  $("#send").onclick=async()=>{
+    if(S.dictTarget){try{await S.dict.stop()}catch(e){}S.dictTarget=null}
+    const v=tx.value.trim();if(words(v).length<2){toast("Say your reply first");return}
+    loading("Reading the room...");
+    let fb;
+    try{
+      fb=await ai(`DRILL: Counter Talk (small talk and making people feel heard at the store counter, also over text). Situation: ${c.s} They said: "${c.q}". Goal: ${c.goal}\nDIEGO REPLIED: "${v}"\nJudge warmth, whether he reflected what they feel or pulled a thread, confidence, and whether it moves toward a next step without being pushy. Use sub keys exactly: "Warmth","Heard","Confidence","Next Step". Give 1-2 'change' and 1 'worked'. 'rewrite' = the ideal reply in his voice, max 2 sentences.`,FB_SHAPE.replace(`"Hook":0-100,"Pace":0-100,"Fillers":0-100,"Clarity":0-100,"Confidence":0-100,"CTA":0-100`,`"Warmth":0-100,"Heard":0-100,"Confidence":0-100,"Next Step":0-100`),{modelTier:"quick"});
+      if(!fb||typeof fb.score!=="number")throw 0;
+    }catch(e){
+      const low=v.toLowerCase(),q=/\?/.test(v),warm=/(what's good|welcome|appreciate|glad|love that|for real|thank)/.test(low),heard=/(sounds like|i hear|i get it|understand|that means|must be)/.test(low),next=/(let me|come|pull up|show you|number|text|deposit|today|this week)/.test(low);
+      const sub={Warmth:warm?85:55,Heard:heard?90:q?70:45,Confidence:countFillers(v).total?60:85,"Next Step":next?90:45};
+      const score=Math.round(Object.values(sub).reduce((a,b)=>a+b,0)/4);
+      fb={score,headline:score>=80?"Smooth":score>=60?"Good start":"Too flat",sub,change:[],worked:[],next:"",rewrite:""};
+      if(!heard)fb.change.push({title:"Reflect first",fix:"Say back what they're feeling before anything else.",better:"Sounds like that one means a lot to you."});
+      if(!next)fb.change.push({title:"No next step",fix:"End with something that keeps it moving.",better:"Let me show you something real quick."});
+      if(q)fb.worked.push({title:"You asked",quote:v,why:"Questions keep people talking."});
+      fb.next=fb.change[0]?fb.change[0].better:"Try a harder scenario.";
+    }
+    await saveSession({ts:Date.now(),drill:"counter",title:"Counter Talk",score:Math.round(fb.score),sub:fb.sub||{},text:v.slice(0,600)});
+    resultScreen(fb,{label:"Counter Talk",title:"Your reply",again:()=>dCounter(c),extra:`<div class="card mt16"><div class="tiny dim">They said</div><p class="mt8">“${esc(c.q)}”</p></div>`});
+  };
+}
+
+/* ===================== GUIDES ===================== */
+function guide(i){
+  const g=GUIDES[i];
+  app.innerHTML=`${topBar("Playbook",g.t)}
+  <div class="center"><div class="ico" style="font-size:60px">${g.e}</div><h1 class="mt12">${esc(g.t)}</h1><div class="mt8"><span class="pill y">${esc(g.tag).toUpperCase()}</span></div></div>
+  <div class="col mt24">${g.secs.map(([h,b],j)=>`<div class="card"><div class="row" style="align-items:flex-start;gap:12px"><span class="display gold" style="font-size:26px;width:26px">${j+1}</span><div><b style="font-size:17px">${esc(h)}</b><p class="mute mt8">${esc(b)}</p></div></div></div>`).join("")}</div>
+  <button class="btn primary mt24" id="pr">Practice this now</button>`;
+  bindBack(()=>go("cards"));
+  $("#pr").onclick=()=>startDrill(["speak","sharpen","close","hook","counter"][i]||"hook");
+}
+
+/* ===================== HOME ===================== */
+function streak(){
+  const days=new Set(S.sessions.map(s=>new Date(s.ts).toDateString()));
+  let n=0;const d=new Date();
+  if(!days.has(d.toDateString())) d.setDate(d.getDate()-1);
+  while(days.has(d.toDateString())){n++;d.setDate(d.getDate()-1)}
+  return n;
+}
+function vHome(){
+  const today=DRILLS.find(d=>d.id===DAILY[new Date().getDay()]);
+  const doneToday=S.sessions.some(s=>new Date(s.ts).toDateString()===new Date().toDateString());
+  const last=S.sessions.slice(-10).map(s=>s.score);
+  const avg=last.length?Math.round(last.reduce((a,b)=>a+b,0)/last.length):null;
+  const k=Object.values(S.known).filter(Boolean).length;
+  app.innerHTML=`
+  <div class="row between"><div><div class="tiny gold">Diego da Jeweler</div><h1 class="mt8">On Camera<br>Coach</h1></div>
+   <div class="center"><div class="display" style="font-size:44px;color:var(--lime)">${streak()}</div><div class="tiny dim">day streak 🔥</div></div></div>
+  <div class="card gold mt24">
+    <div class="row between"><span class="tiny gold">Today's rep</span>${doneToday?'<span class="pill g">DONE ✓</span>':'<span class="pill y">5 MIN</span>'}</div>
+    <div class="row mt12" style="gap:14px"><div class="ico" style="font-size:44px">${today.e}</div><div><h2>${today.t}</h2><p class="mute small mt8">${today.d}</p></div></div>
+    <button class="btn primary mt16" data-go="${today.id}">${doneToday?"Run another rep":"Start today's rep"}</button>
+  </div>
+  <div class="grid2 mt16">
+    <div class="card"><div class="tiny dim">Avg score</div><div class="display" style="font-size:40px;margin-top:6px">${avg??"--"}</div><div class="small mute">last 10 reps</div></div>
+    <div class="card"><div class="tiny dim">Lines learned</div><div class="display" style="font-size:40px;margin-top:6px">${k}<span class="dim" style="font-size:22px">/${SWAPS.length+BODY.length}</span></div><div class="small mute">swap + body cards</div></div>
+  </div>
+  <div class="tiny dim mt24">Quick hits</div>
+  <div class="grid2 mt12">
+    ${["analyzer","hook","close","review"].map(id=>{const d=DRILLS.find(x=>x.id===id);return `<button class="tile" data-go="${id}"><div class="ico">${d.e}</div><div style="font-weight:700;margin-top:10px">${d.t}</div><div class="small mute mt8">${d.d}</div></button>`}).join("")}
+  </div>
+  <div class="hint mt24"><span>🎙️</span><div>Practice works best in your 6 to 7pm learning block. Prop the phone at eye level, then tap the <span class="kbd">🎤</span> on your keyboard and talk like you're filming.</div></div>
+  <p class="tiny dim center mt16 ${S.sample?"hidden":""}" data-aibadge-off>AI coach connects when this opens inside Claude</p>`;
+  app.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>startDrill(b.dataset.go));
+}
+
+/* ===================== DRILLS LIST ===================== */
+function vDrills(){
+  app.innerHTML=`<h1>Drills</h1><p class="mute mt8">Every drill is built around stuff you actually have to say on camera or at the counter.</p>
+  <div class="col mt24">${DRILLS.map(d=>`<button class="tile row" style="gap:14px" data-go="${d.id}"><div class="ico" style="font-size:34px">${d.e}</div><div style="flex:1"><div style="font-weight:700;font-size:17px">${d.t}</div><div class="small mute mt8">${d.d}</div></div><div class="dim">›</div></button>`).join("")}</div>`;
+  app.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>startDrill(b.dataset.go));
+}
+
+/* ===================== SPEAK COMPONENT ===================== */
+let TIMER=null;
+function stopTimer(){if(TIMER){clearInterval(TIMER);TIMER=null}}
+function stopDict(){if(S.dict&&S.dictTarget){S.dict.stop().catch(()=>{})}S.dictTarget=null}
+function fmt(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+/* opts: {label,title,prompt,hint,limit,progress,onDone(text,secs),onBack,placeholder} */
+function speakScreen(o){
+  stopTimer();
+  app.innerHTML=`${topBar(o.label,o.title)}
+  ${o.progress||""}
+  ${o.tag?`<div class="center mt12"><span class="pill y">${esc(o.tag)}</span></div>`:""}
+  <div class="prompt mt16">${esc(o.prompt)}</div>
+  ${o.hint?`<div class="hint mt16"><span>💡</span><div>${esc(o.hint)}</div></div>`:""}
+  <div class="timer mt24" id="tm">0:00 <span class="of">/ ${fmt(o.limit)}</span></div>
+  <textarea id="tx" rows="5" class="mt16" placeholder="${esc(o.placeholder||"Tap Start, then tap 🎤 on your keyboard and say it out loud...")}"></textarea>
+  <div class="row mt12">
+    <button class="btn lime" id="go" style="flex:2">● Start</button>
+    ${S.dict?'<button class="btn dark" data-micbtn id="mic" style="flex:1">🎤 Mic</button>':""}
+  </div>
+  ${HAS_ENGINE?"":"<!--"}<label class="btn dark mt12" style="cursor:pointer">🎥 Record it on camera instead<input type="file" accept="video/*" capture="user" class="hidden" id="vrec"></label>${HAS_ENGINE?"":"-->"}
+  <button class="btn ghost mt12" id="sw">↻ Switch prompt</button>`;
+  bindBack(o.onBack);preloadEngine();
+  if($("#vrec"))$("#vrec").onchange=async e=>{const f=e.target.files[0];if(!f)return;stopTimer();loading("Listening to your take...");
+    try{const m=await stt();const d=await m.decodeFile(f);const pcm=d.pcm.subarray(0,16000*90);const tr=await m.transcribe(pcm);const a=m.analyze(pcm,Math.min(d.duration,90),tr);
+      if(!a.words){toast("Couldn't hear any speech");speakScreen(o);return}
+      o.onDone(a.text,Math.max(1,(a.phrases.length?a.phrases[a.phrases.length-1].e:a.duration)-a.firstWord));
+    }catch(err){toast("Couldn't read that recording");speakScreen(o)}};
+  const tx=$("#tx"),tm=$("#tm"),btn=$("#go");let t0=null,running=false,elapsed=0;
+  function tick(){elapsed=(Date.now()-t0)/1000;tm.innerHTML=`${fmt(elapsed)} <span class="of">/ ${fmt(o.limit)}</span>`;tm.className="timer "+(elapsed>o.limit?"over":"live")}
+  function start(){
+    t0=Date.now();running=true;btn.textContent="■ Done";btn.className="btn red";tick();TIMER=setInterval(tick,250);
+    if(S.dict){S.dictTarget={el:tx,base:tx.value.trim()};S.dict.start().catch(()=>{S.dictTarget=null})}
+    else tx.focus();
+  }
+  btn.onclick=async()=>{
+    if(!running){start();return}
+    stopTimer();running=false;
+    if(S.dict&&S.dictTarget){try{await S.dict.stop()}catch(e){}S.dictTarget=null}
+    const text=tx.value.trim();
+    if(words(text).length<3){toast("Say a little more first");btn.textContent="● Start";btn.className="btn lime";return}
+    o.onDone(text,elapsed);
+  };
+  // if he starts typing/dictating without pressing start, start the clock automatically
+  tx.addEventListener("input",()=>{if(!running&&!t0&&tx.value.trim())start()},{once:false});
+  const mic=$("#mic");if(mic)mic.onclick=()=>{if(!running)start()};
+  $("#sw").onclick=o.onSwitch||(()=>toast("Only one prompt here"));
+}
+
+/* ===================== RESULT SCREEN ===================== */
+function resultScreen(fb,meta){
+  const sub=fb.sub||{};
+  const subs=Object.entries(sub).filter(([k,v])=>typeof v==="number");
+  const change=(fb.change||[]).slice(0,4),worked=(fb.worked||[]).slice(0,3);
+  app.innerHTML=`${topBar(meta.label,meta.title)}
+  <div class="center mt8"><div class="score">${Math.round(fb.score)}</div><div class="tiny gold mt8">Your score</div><h2 class="mt8">${esc(fb.headline||"")}</h2>
+  ${meta.stats?`<p class="small mute mt8">${meta.stats}</p>`:""}</div>
+  <div class="grid2 mt24">${subs.map(([k,v])=>`<div class="card" style="padding:14px"><div class="row between"><b>${esc(k)}</b><span class="${v>=80?"lime":v>=60?"gold":""}" style="${v<60?"color:var(--red)":""};font-weight:800">${Math.round(v)}</span></div><div class="bar mt8"><i style="width:${clamp(v,0,100)}%;background:${v>=80?"var(--lime)":v>=60?"var(--gold)":"var(--red)"}"></i></div></div>`).join("")}</div>
+  ${change.length?`<div class="tiny dim mt24">What to change</div><div class="hscroll mt12">${change.map((c,i)=>`<div class="fb bad"><div class="row"><span class="pill r">${i+1}</span><b>${esc(c.title)}</b></div><p class="mt8">${esc(c.fix)}</p>${c.quote?`<p class="q">“${esc(c.quote)}”</p>`:""}${c.better?`<div class="better">Say: ${esc(c.better)}</div>`:""}</div>`).join("")}</div>`:""}
+  ${worked.length?`<div class="tiny dim mt24">What worked</div><div class="col mt12">${worked.map(c=>`<div class="fb good"><div class="row"><span class="pill g">✓</span><b>${esc(c.title)}</b></div>${c.quote?`<p class="q">“${esc(c.quote)}”</p>`:""}<p class="mt8 mute">${esc(c.why)}</p></div>`).join("")}</div>`:""}
+  ${fb.next?`<div class="card gold mt24"><div class="tiny gold">👁️ Try this next take</div><p class="mt8">${esc(fb.next)}</p></div>`:""}
+  ${fb.rewrite?`<div class="card mt16"><div class="row between"><div class="tiny lime">Say it like this</div><button class="chip" id="cp">Copy</button></div><p class="mt8" style="font-size:17px;font-weight:600">${esc(fb.rewrite)}</p></div>`:""}
+  ${meta.extra||""}
+  <div class="row mt24"><button class="btn dark" id="again" style="flex:1">↻ Try again</button><button class="btn primary" id="cont" style="flex:1.4">Continue</button></div>`;
+  bindBack();
+  $("#again").onclick=meta.again;
+  $("#cont").onclick=()=>go("home");
+  const cp=$("#cp");if(cp)cp.onclick=()=>{navigator.clipboard.writeText(fb.rewrite).then(()=>toast("Copied")).catch(()=>toast("Copy blocked, press and hold the text"))};
+}
+async function gradeSpeech({label,title,drill,text,secs,task,kind,again,extraCtx}){
+  const m=localAnalyze(text,secs,kind);
+  loading();
+  let fb;
+  try{
+    fb=await ai(`DRILL: ${title}\nTASK GIVEN: ${task}\n${extraCtx||""}\nMEASURED: ${secs.toFixed(1)} seconds, ${m.n} words, ${m.wpm??"n/a"} words per minute (target 145-175 for reels), filler words detected: ${JSON.stringify(m.fillers.hits)}, first line: "${m.firstLine}".\nHIS TAKE:\n"""${text}"""\n\nGrade it. Up to 3 'change' items (most important first) and 1-2 'worked' items. ${kind==="hook"?"For a hook, CTA is not required: omit CTA from sub. Judge only: would a hip hop / luxury audience stop scrolling in the first 2 seconds?":""} The rewrite must be shorter than his take and fit the time limit.`,FB_SHAPE);
+    if(!fb||typeof fb.score!=="number") throw 0;
+  }catch(e){fb=localFeedback(m,text)}
+  await saveSession({ts:Date.now(),drill,title,score:Math.round(fb.score),sub:fb.sub||{},wpm:m.wpm,fillers:m.fillers.total,text:text.slice(0,600)});
+  resultScreen(fb,{label,title,again,stats:`${m.wpm?m.wpm+" wpm · ":""}${m.fillers.total} filler${m.fillers.total===1?"":"s"} · ${Math.round(secs)}s`});
+}
+
+/* ===================== DRILL: HOOK ===================== */
+function dHook(p){
+  p=p||pick(HOOKS);
+  speakScreen({label:"Hook Lab",title:"Stop the scroll",prompt:p,limit:5,tag:"5 SECONDS",
+    hint:"One line. Lead with the most impressive fact, a number, or a question. No 'hey guys'.",
+    onSwitch:()=>dHook(pick(HOOKS.filter(h=>h!==p))),
+    onDone:(text,secs)=>gradeSpeech({label:"Hook Lab",title:"Hook",drill:"hook",text,secs,task:p,kind:"hook",again:()=>dHook(p)})});
+}
+
+/* ===================== DRILL: SPEAK ===================== */
+function dSpeak(s){
+  s=s||pick(SPEAK);
+  speakScreen({label:"Talk to Camera",title:"On camera",prompt:s.prompt,limit:s.limit,tag:s.limit+" SECONDS",
+    hint:"Hook first, then the details, then tell them what to do.",
+    onSwitch:()=>dSpeak(pick(SPEAK.filter(x=>x!==s))),
+    onDone:(text,secs)=>gradeSpeech({label:"Talk to Camera",title:"On camera",drill:"speak",text,secs,task:s.prompt,kind:"speak",again:()=>dSpeak(s)})});
+}
+
+/* ===================== DRILL: POINT SHARPENER ===================== */
+function dSharpen(topic){
+  topic=topic||pick(TOPICS);
+  const rounds=[{l:60,h:"Say everything that feels important"},{l:30,h:"Cut it in half. Keep only what matters"},{l:15,h:"One point. One reason. Done."}];
+  const takes=[];
+  function prog(i){return `<div class="prog">${rounds.map((r,j)=>`<i class="${j<=i?"on":""}"></i>`).join("")}</div><div class="row between small mute mt8">${rounds.map((r,j)=>`<span style="${j===i?"color:var(--text);font-weight:700":""}">${r.l}s</span>`).join("")}</div>`}
+  function round(i){
+    speakScreen({label:"Point Sharpener",title:`Round ${i+1} of 3`,prompt:topic,limit:rounds[i].l,progress:prog(i),hint:rounds[i].h,
+      onSwitch:i===0?()=>dSharpen(pick(TOPICS.filter(t=>t!==topic))):null,
+      onDone:(text,secs)=>{takes.push({text,secs});if(i<2)round(i+1);else finish()}});
+  }
+  async function finish(){
+    loading("Comparing your 3 rounds...");
+    const ms=takes.map((t,i)=>localAnalyze(t.text,t.secs,"speak"));
+    let fb;
+    try{
+      fb=await ai(`DRILL: Point Sharpener. He explained the same topic 3 times: 60s, 30s, 15s. The goal is that the 15s version is sharp, keeps the strongest point, and drops filler.\nTOPIC: ${topic}\n${takes.map((t,i)=>`ROUND ${i+1} (${rounds[i].l}s limit, took ${t.secs.toFixed(0)}s, ${ms[i].wpm??"?"} wpm, fillers ${ms[i].fillers.total}):\n"""${t.text}"""`).join("\n")}\n\nScore mainly the final 15s round, and whether he kept the right point. In 'change' quote what he should have cut. 'rewrite' = the perfect 15 second version in his voice.`,FB_SHAPE);
+      if(!fb||typeof fb.score!=="number")throw 0;
+    }catch(e){fb=localFeedback(ms[2],takes[2].text);const shrink=Math.round((1-words(takes[2].text).length/Math.max(1,words(takes[0].text).length))*100);fb.worked.push({title:"Compression",quote:`${shrink}% shorter from round 1 to 3`,why:shrink>50?"You cut hard. That's the skill.":"Cut harder. Round 3 should be under a third of round 1."})}
+    await saveSession({ts:Date.now(),drill:"sharpen",title:"Point Sharpener",score:Math.round(fb.score),sub:fb.sub||{},wpm:ms[2].wpm,fillers:ms[2].fillers.total,text:takes[2].text.slice(0,600)});
+    const extra=`<div class="card mt16"><div class="tiny dim">Your 3 rounds</div><div class="steps mt8">${takes.map((t,i)=>`<div class="s"><span>${rounds[i].l}s round</span><span class="mute small">${words(t.text).length} words · ${Math.round(t.secs)}s</span></div>`).join("")}</div></div>`;
+    resultScreen(fb,{label:"Point Sharpener",title:topic,again:()=>dSharpen(topic),extra,stats:`Final round: ${Math.round(takes[2].secs)}s · ${ms[2].fillers.total} fillers`});
+  }
+  round(0);
+}
+
+/* ===================== DRILL: CLOSE THE SALE ===================== */
+function dClose(c){
+  c=c||pick(CLIENTS);
+  app.innerHTML=`${topBar("Close the Sale",c.role)}
+  <div class="center mt24"><div class="avatar" style="margin:0 auto;width:110px;height:110px;font-size:56px">${c.emoji}</div><h2 class="mt16">${esc(c.name)}</h2><p class="mute small mt8">${esc(c.role)}</p></div>
+  <div class="card gold mt24"><div class="tiny gold">💬 Scenario</div><p class="mt8">${esc(c.setup)}</p><p class="mt12"><b>Your job:</b> ${esc(c.goal)}</p><p class="small mute mt12">3 rounds. Answer out loud with the keyboard mic, like he's standing at the counter.</p></div>
+  <div class="row mt24"><button class="btn dark" id="sw" style="flex:1">↻ Switch</button><button class="btn lime" id="st" style="flex:2">Start conversation</button></div>`;
+  bindBack();
+  $("#sw").onclick=()=>dClose(pick(CLIENTS.filter(x=>x!==c)));
+  $("#st").onclick=()=>chat(c);
+}
+async function chat(c){
+  const log=[{who:"them",text:c.lines[0]}];let turn=0;const MAX=3;
+  function draw(busy){
+    app.innerHTML=`${topBar("Close the Sale",c.name+" · round "+Math.min(turn+1,MAX)+" of "+MAX)}
+    <div class="row" style="gap:12px"><div class="avatar">${c.emoji}</div><div><b>${esc(c.name)}</b><div class="small mute">${esc(c.role)}</div></div></div>
+    <div class="chat mt16">${log.map(m=>`<div class="bubble ${m.who}">${esc(m.text)}</div>`).join("")}${busy?'<div class="bubble them"><div class="dots" style="justify-content:flex-start"><i></i><i></i><i></i></div></div>':""}</div>
+    ${busy?"":`<div class="mt16"><textarea id="tx" rows="3" placeholder="Your reply... (tap 🎤 on keyboard)"></textarea><div class="row mt12">${S.dict?'<button class="btn dark" data-micbtn id="mic" style="flex:1">🎤</button>':""}<button class="btn primary" id="send" style="flex:3">Send</button></div></div>`}`;
+    bindBack();
+    if(busy) return;
+    const tx=$("#tx");let t0=null;tx.addEventListener("input",()=>{if(!t0)t0=Date.now()});
+    const mic=$("#mic");if(mic)mic.onclick=()=>{t0=t0||Date.now();S.dictTarget={el:tx,base:tx.value.trim()};S.dict.start().catch(()=>{S.dictTarget=null})};
+    $("#send").onclick=async()=>{
+      if(S.dictTarget){try{await S.dict.stop()}catch(e){}S.dictTarget=null}
+      const v=tx.value.trim();if(words(v).length<2){toast("Say something first");return}
+      log.push({who:"me",text:v,secs:t0?(Date.now()-t0)/1000:0});turn++;
+      if(turn>=MAX){grade();return}
+      draw(true);
+      let reply=c.lines[turn];
+      try{
+        const r=await ai(`ROLEPLAY. You are ${c.name}, ${c.role}. Scenario: ${c.setup}. Stay in character as a realistic Hartford customer, casual speech, 1-2 short sentences, no emojis. React to what Diego actually said: if he was convincing, warm up a little but raise the next realistic concern; if he was weak, push back harder. Your next scripted concern (adapt it naturally): "${c.lines[turn]}".\nCONVERSATION SO FAR:\n${log.map(m=>(m.who==="me"?"DIEGO: ":c.name.toUpperCase()+": ")+m.text).join("\n")}`,`{"reply":"what ${c.name} says next"}`,{modelTier:"quick"});
+        if(r&&r.reply) reply=r.reply;
+      }catch(e){}
+      log.push({who:"them",text:reply});draw(false);window.scrollTo(0,document.body.scrollHeight);
+    };
+  }
+  async function grade(){
+    loading("Reviewing the close...");
+    const mine=log.filter(m=>m.who==="me").map(m=>m.text).join(" ");
+    let fb;
+    try{
+      fb=await ai(`DRILL: Close the Sale roleplay. Client: ${c.name}, ${c.role}. Scenario: ${c.setup}. Goal: ${c.goal}\nTRANSCRIPT:\n${log.map(m=>(m.who==="me"?"DIEGO: ":c.name.toUpperCase()+": ")+m.text).join("\n")}\n\nGrade Diego as a closer. Use sub keys exactly: "Confidence","Value","Objections","Questions","Close","Clarity". 'change' quotes his weak lines with the line a top jewelry closer would say instead. 'rewrite' = his best possible final answer to close the deal.`,FB_SHAPE.replace(`"Hook":0-100,"Pace":0-100,"Fillers":0-100,"Clarity":0-100,"Confidence":0-100,"CTA":0-100`,`"Confidence":0-100,"Value":0-100,"Objections":0-100,"Questions":0-100,"Close":0-100,"Clarity":0-100`));
+      if(!fb||typeof fb.score!=="number")throw 0;
+    }catch(e){
+      const f=countFillers(mine),q=(mine.match(/\?/g)||[]).length,low=mine.toLowerCase();
+      const disc=/discount|cheaper|lower|deal for you|knock off/.test(low),closeW=/deposit|start|today|book|lock|order/.test(low),apol=/sorry|kind of|i guess|maybe/.test(low);
+      const sub={Confidence:apol?55:85,Value:/weight|solid|gram|hand|bench|custom|warranty|guarantee|stamp/.test(low)?85:50,Objections:disc?40:75,Questions:q?Math.min(95,60+q*12):40,Close:closeW?90:35,Clarity:clamp(100-f.total*8,30,100)};
+      const score=Math.round(Object.values(sub).reduce((a,b)=>a+b,0)/6);
+      fb={score,headline:score>=80?"You closed it":score>=60?"Almost had him":"He walked",sub,change:[],worked:[],next:"",rewrite:""};
+      if(disc)fb.change.push({title:"You went to discount",fix:"Dropping price first tells them your price was fake.",better:"I don't compete on cheap. I compete on what lasts. Here's the weight."});
+      if(!closeW)fb.change.push({title:"No ask",fix:"You never asked for the deposit.",better:"Let's lock it in today with a deposit and I'll start the design this week."});
+      if(!q)fb.change.push({title:"No questions",fix:"Ask before you pitch. Find out who it's for and the budget.",better:"Who's it for, and what are you trying to keep it around?"});
+      if(apol)fb.change.push({title:"Soft words",fix:"'Sorry', 'kind of', 'I guess' kill authority.",better:"Say it straight, then stop talking."});
+      if(closeW)fb.worked.push({title:"You asked for the sale",quote:"",why:"Most people never ask. You did."});
+      fb.next=fb.change[0]?fb.change[0].better:"Run a harder client next.";
+    }
+    await saveSession({ts:Date.now(),drill:"close",title:"Close: "+c.name,score:Math.round(fb.score),sub:fb.sub||{},text:mine.slice(0,600)});
+    resultScreen(fb,{label:"Close the Sale",title:c.name,again:()=>dClose(c)});
+  }
+  draw(false);
+}
+
+/* ===================== DRILL: THREAD PULLER ===================== */
+function dThread(){
+  let pulled=0;const log=[];let current=pick(THREADS);
+  log.push({who:"them",text:current});
+  function draw(busy){
+    app.innerHTML=`${topBar("Thread Puller","Pull "+(3-pulled)+" more thread"+(3-pulled===1?"":"s"))}
+    <div class="card"><div class="tiny gold">🧵 What's a thread?</div><p class="small mute mt8">Something specific the client shared: a place, a person, a plan, a feeling. Pull on it with a question and they tell you what they really want to buy.</p></div>
+    <div class="chat mt16">${log.map(m=>`<div class="bubble ${m.who}">${esc(m.text)}</div>`).join("")}${busy?'<div class="bubble them"><div class="dots" style="justify-content:flex-start"><i></i><i></i><i></i></div></div>':""}</div>
+    ${busy?"":`<textarea id="tx" class="mt16" rows="2" placeholder="Pull on what they shared..."></textarea><div class="row mt12">${S.dict?'<button class="btn dark" data-micbtn id="mic" style="flex:1">🎤</button>':""}<button class="btn primary" id="send" style="flex:3">Send</button></div><button class="btn ghost mt12" id="sw">↻ Switch scenario</button>`}`;
+    bindBack();
+    if(busy)return;
+    const tx=$("#tx");
+    const mic=$("#mic");if(mic)mic.onclick=()=>{S.dictTarget={el:tx,base:tx.value.trim()};S.dict.start().catch(()=>{S.dictTarget=null})};
+    $("#sw").onclick=()=>dThread();
+    $("#send").onclick=async()=>{
+      if(S.dictTarget){try{await S.dict.stop()}catch(e){}S.dictTarget=null}
+      const v=tx.value.trim();if(words(v).length<2){toast("Type or say your reply");return}
+      log.push({who:"me",text:v});draw(true);
+      let r;
+      try{
+        r=await ai(`DRILL: Thread Puller (sales discovery at a jewelry store). The client said: "${log.filter(m=>m.who==="them").slice(-1)[0].text}". Diego replied: "${v}". Did Diego pull a specific thread (a place, person, plan, feeling) with genuine curiosity, in a way that moves toward what they want to buy? Then continue as the client: answer naturally in 1-2 sentences and drop a NEW specific detail he could pull next.`,`{"pulled":true/false,"note":"1 sentence coaching: what he pulled or what he should have asked, include a better question in quotes","reply":"client's next line"}`,{modelTier:"quick"});
+      }catch(e){
+        const q=/\?/.test(v),overlap=words(log.filter(m=>m.who==="them").slice(-1)[0].text).filter(w=>w.length>3&&words(v).includes(w)).length>0;
+        r={pulled:q&&overlap,note:q&&overlap?"You pulled on their detail. Now go one level deeper: ask about the feeling or the person.":"Ask a question about something specific they said, like 'Who's it for?' or 'What made you think of that?'",reply:pick(["Yeah, it was for my pops actually. He wore a chain his whole life.","Honestly I just want something nobody else got.","My budget's not crazy but I want it to last.","It's kind of a big moment for me, you know?"])};
+      }
+      if(r.pulled)pulled++;
+      log.push({who:"note",text:(r.pulled?"✓ YOU PULLED · ":"✗ MISSED · ")+r.note});
+      if(pulled>=3){
+        await saveSession({ts:Date.now(),drill:"thread",title:"Thread Puller",score:Math.round(100*3/Math.max(3,log.filter(m=>m.who==="me").length)),sub:{},text:log.filter(m=>m.who==="me").map(m=>m.text).join(" | ").slice(0,600)});
+        log.push({who:"note",text:"🔥 3 threads pulled. Drill complete."});draw(false);
+        app.querySelector("#send").outerHTML='<button class="btn primary" id="done" style="flex:3">Finish</button>';
+        $("#done").onclick=()=>go("home");return;
+      }
+      log.push({who:"them",text:r.reply});draw(false);window.scrollTo(0,document.body.scrollHeight);
+    };
+  }
+  draw(false);
+}
+
+/* ===================== DRILL: INTRO BUILDER ===================== */
+function dIntro(){
+  const Q=[
+   {q:"What do you make, in your own words?",ph:"Custom gold chains, grillz, nameplates..."},
+   {q:"Who is it for? Describe your best client.",ph:"People in the culture who want..."},
+   {q:"What's your proof? A number, a story, a legacy.",ph:"Three generations, 20 years, ..."}
+  ];
+  const ans=[];
+  function step(i){
+    app.innerHTML=`${topBar("Intro Builder","Question "+(i+1)+" of 3")}
+    <div class="prog">${Q.map((x,j)=>`<i class="${j<=i?"on":""}"></i>`).join("")}</div>
+    <h2 class="mt24">${esc(Q[i].q)}</h2>
+    <textarea id="tx" rows="4" class="mt16" placeholder="${esc(Q[i].ph)}"></textarea>
+    <button class="btn primary mt16" id="nx">${i<2?"Next":"Build my intro"}</button>`;
+    bindBack();
+    $("#nx").onclick=()=>{const v=$("#tx").value.trim();if(!v){toast("Answer first");return}ans[i]=v;i<2?step(i+1):build()};
+  }
+  async function build(){
+    loading("Writing your intro...");
+    let r;
+    try{
+      r=await ai(`TASK: Build Diego's personal intro for camera, podcast and walk ins.\nWHAT HE MAKES: ${ans[0]}\nWHO FOR: ${ans[1]}\nPROOF: ${ans[2]}\nWrite 3 versions in his voice. Bold, natural, not corny, no buzzwords.`,`{"one_liner":"under 20 words, for 'what do you do?'","reel":"15 second camera intro","podcast":"30 second SEED podcast intro","delivery":"1 sentence delivery tip (where to pause, what word to hit)","why":"1 sentence on why it works"}`);
+    }catch(e){
+      r={one_liner:`I'm Diego. I make ${ans[0].toLowerCase()} for ${ans[1].toLowerCase()}.`,reel:`I'm Diego, the jeweler at Pereira Jewelry in Hartford. ${ans[2]}. If you can picture it, I can build it.`,podcast:`What's good, I'm Diego Pereira. By day I'm at the bench making ${ans[0].toLowerCase()}. ${ans[2]}. This is SEED.`,delivery:"Pause right before the proof, then hit it slow.",why:"Who you are, who it's for, why trust you. In that order."};
+    }
+    app.innerHTML=`${topBar("Intro Builder","Your intro is ready")}
+    <div class="center"><div class="ico" style="font-size:56px">✨</div><h1 class="mt12">Your intro</h1></div>
+    ${[["One liner",r.one_liner],["15s reel",r.reel],["30s podcast",r.podcast]].map(([k,v])=>`<div class="card mt16"><div class="row between"><div class="tiny gold">${k}</div><button class="chip" data-cp="${esc(v)}">Copy</button></div><p class="mt8" style="font-size:17px;font-weight:600">${esc(v)}</p></div>`).join("")}
+    <div class="hint mt16"><span>💡</span><div><b>Delivery:</b> ${esc(r.delivery)}<br><span class="mute">🎯 ${esc(r.why)}</span></div></div>
+    <button class="btn lime mt24" id="say">🎙️ Now say it out loud</button>
+    <button class="btn dark mt12" id="again">↻ Rebuild</button>`;
+    bindBack();
+    app.querySelectorAll("[data-cp]").forEach(b=>b.onclick=()=>navigator.clipboard.writeText(b.dataset.cp).then(()=>toast("Copied")).catch(()=>toast("Copy blocked")));
+    $("#again").onclick=()=>dIntro();
+    $("#say").onclick=()=>speakScreen({label:"Intro Builder",title:"Say your intro",prompt:"Say your 15 second intro, no reading",limit:15,hint:r.reel,
+      onDone:(text,secs)=>gradeSpeech({label:"Intro Builder",title:"Intro",drill:"intro",text,secs,task:"Deliver this intro naturally from memory: "+r.reel,kind:"speak",again:()=>dIntro()})});
+  }
+  step(0);
+}
+
+/* ===================== DRILL: REBUILD (PREP) ===================== */
+function dRebuild(){
+  const Q=[
+   {q:"What moment didn't land? A sale, a reel, a DM, a podcast answer.",ph:"A guy asked why my chains cost more and I rambled..."},
+   {q:"What did you actually say? As close as you remember.",ph:"I said like, it's real gold, it's kind of better..."},
+   {q:"What did you WANT them to think or do?",ph:"Understand it's solid and put a deposit down"},
+   {q:"What's one real example or fact you could have used?",ph:"Our 8mm is 85 grams solid, the online one is hollow..."}
+  ];
+  const ans=[];
+  function step(i){
+    app.innerHTML=`${topBar("Rebuild a Moment","Question "+(i+1)+" of 4")}
+    <div class="prog">${Q.map((x,j)=>`<i class="${j<=i?"on":""}"></i>`).join("")}</div>
+    ${i===0?'<div class="card mt16"><p class="mute small">No right answers here. Take one real moment that didn\'t go how you wanted and rebuild it with PREP: <b>Point, Reason, Example, Point.</b> You get a card you can reuse next time.</p></div>':""}
+    <h2 class="mt24">${esc(Q[i].q)}</h2>
+    <textarea id="tx" rows="4" class="mt16" placeholder="${esc(Q[i].ph)}"></textarea>
+    <button class="btn primary mt16" id="nx">${i<3?"Next":"Rebuild it"}</button>`;
+    bindBack();
+    $("#nx").onclick=()=>{const v=$("#tx").value.trim();if(!v){toast("Answer first");return}ans[i]=v;i<3?step(i+1):build()};
+  }
+  async function build(){
+    loading("Rebuilding it in PREP...");
+    let r;
+    try{
+      r=await ai(`TASK: Rebuild a moment that didn't land using PREP (Point, Reason, Example, Point).\nMOMENT: ${ans[0]}\nWHAT HE SAID: ${ans[1]}\nWHAT HE WANTED: ${ans[2]}\nREAL EXAMPLE/FACT: ${ans[3]}\nUse HIS words and facts. Each part 1 short spoken sentence.`,`{"diagnosis":"1-2 sentences, what went wrong, direct","point":"","reason":"","example":"","close":"the restated point + ask","full":"all four as one natural spoken answer"}`);
+    }catch(e){
+      r={diagnosis:"You led with the details before the point, so it sounded like rambling.",point:ans[2],reason:"Because that's what makes it worth it.",example:ans[3],close:"So let's get yours started.",full:`${ans[2]}. ${ans[3]}. So let's get yours started.`};
+    }
+    await saveSession({ts:Date.now(),drill:"rebuild",title:"Rebuild",score:0,sub:{},text:r.full.slice(0,600),noscore:true});
+    app.innerHTML=`${topBar("Rebuild a Moment","Your PREP card")}
+    <div class="fb bad"><div class="tiny" style="color:var(--red)">What went wrong</div><p class="mt8">${esc(r.diagnosis)}</p></div>
+    <div class="card gold mt16"><div class="steps">${[["P","Point",r.point],["R","Reason",r.reason],["E","Example",r.example],["P","Point + ask",r.close]].map(([l,k,v])=>`<div class="s" style="align-items:flex-start;gap:12px;justify-content:flex-start"><span class="display gold" style="font-size:28px;width:24px">${l}</span><div><div class="tiny dim">${k}</div><p class="mt8">${esc(v)}</p></div></div>`).join("")}</div></div>
+    <div class="card mt16"><div class="row between"><div class="tiny lime">Say it like this</div><button class="chip" id="cp">Copy</button></div><p class="mt8" style="font-size:17px;font-weight:600">${esc(r.full)}</p></div>
+    <button class="btn lime mt24" id="say">🎙️ Practice it out loud</button>
+    <button class="btn dark mt12" id="home">Done</button>`;
+    bindBack();
+    $("#cp").onclick=()=>navigator.clipboard.writeText(r.full).then(()=>toast("Copied")).catch(()=>toast("Copy blocked"));
+    $("#home").onclick=()=>go("home");
+    $("#say").onclick=()=>speakScreen({label:"Rebuild a Moment",title:"Practice",prompt:"Say your rebuilt answer without reading",limit:30,hint:r.full,
+      onDone:(text,secs)=>gradeSpeech({label:"Rebuild",title:"PREP answer",drill:"rebuild",text,secs,task:"Deliver this PREP answer naturally: "+r.full,kind:"speak",again:()=>dRebuild()})});
+  }
+  step(0);
+}
+
+/* ===================== SPEECH ENGINE (on device) ===================== */
+let STT=null,ENGINE={state:"idle",p:0};
+function stt(){if(!STT)STT=import("./stt.js");return STT}
+function preloadEngine(){
+  if(!HAS_ENGINE||ENGINE.state!=="idle")return;
+  ENGINE.state="loading";
+  stt().then(m=>m.loadEngine((p,s)=>{ENGINE.p=p;paintEngine()})).then(()=>{ENGINE.state="ready";paintEngine()}).catch(e=>{ENGINE.state="error";ENGINE.err=String(e&&e.message||e);paintEngine()});
+}
+function paintEngine(){
+  const el=document.getElementById("eng");if(!el)return;
+  el.innerHTML=ENGINE.state==="ready"?'<span class="pill g">● Speech engine ready</span>'
+   :ENGINE.state==="error"?'<span class="pill r">Engine failed to load. Tap to retry</span>'
+   :`<span class="pill y">Loading speech engine ${Math.round(ENGINE.p*100)}% · first time only</span>`;
+  el.onclick=ENGINE.state==="error"?()=>{ENGINE.state="idle";preloadEngine()}:null;
+}
+const ANALYZER_CTX={
+  "Reel":HOOKS.map(h=>h.replace(/^Hook for /,"Film the opening of ")),
+  "Walkthrough":["Walk the camera through a piece you just finished","Explain the difference between a solid and a hollow chain while showing both","Show a grill fitting and explain how it's made"],
+  "Price answer":["A follower asks 'why so expensive?' Answer it","Explain why custom takes 2 to 3 weeks","A client says he saw it cheaper online. Respond"],
+  "Podcast":["Open a SEED episode and tell people why to stay","Tell your story: grandfather, father, now you","Share one lesson the bench taught you about life"],
+  "Free talk":TOPICS
+};
+/* records/uploads a take, transcribes it on device, measures it, gets AI coaching */
+async function analyzeTake(file,{context,prompt,frames,label,title,drill,again,audioOnly}){
+  const steps=[["load","Loading speech engine"],["listen","Listening to your take"],["pace","Checking your pace"],["pauses","Detecting pauses and fillers"],["structure","Reviewing structure"]];
+  if(frames)steps.splice(4,0,["frames","Looking at your framing"]);
+  const st={};
+  function paint(){app.innerHTML=`<div class="center" style="padding-top:12vh"><div class="ico" style="font-size:70px">🎙️</div><h1 class="mt16">Analyzing your speech</h1></div><div class="col mt24" style="gap:18px">${steps.map(([k,t])=>`<div><div style="font-weight:700;color:${st[k]!=null?"var(--text)":"var(--dim)"}">${t}${st[k]>=1?' <span class="lime">✓</span>':""}</div><div class="bar mt8"><i style="width:${Math.round((st[k]||0)*100)}%;transition:width .3s"></i></div></div>`).join("")}</div>`}
+  const set=(k,v)=>{st[k]=v;paint()};
+  paint();
+  const url=URL.createObjectURL(file);
+  let m,a,frameBlobs=[];
+  try{
+    m=await stt();
+    set("load",ENGINE.state==="ready"?1:0.05);
+    const dec=await m.decodeFile(file);
+    if(dec.duration>95){toast("Keep it under 90 seconds");}
+    const pcm=dec.pcm.length>16000*90?dec.pcm.subarray(0,16000*90):dec.pcm;
+    const tr=await m.transcribe(pcm,(p)=>{if(st.load<1)set("load",Math.max(0.05,p))});
+    ENGINE.state="ready";set("load",1);set("listen",1);
+    a=m.analyze(pcm,Math.min(dec.duration,90),tr);set("pace",1);
+    a.fillers=countFillers(a.text);set("pauses",1);
+  }catch(e){
+    app.innerHTML=`${topBar(label,"Couldn't hear it")}<div class="card"><p>I couldn't read the audio from that file.</p><p class="small mute mt8">${esc(String(e&&e.message||e)).slice(0,200)}</p><p class="mt12">Try recording again with the camera button, or a different clip.</p></div><button class="btn primary mt16" id="b">Back</button>`;
+    $("#b").onclick=again;return;
+  }
+  if(!a.words){app.innerHTML=`${topBar(label,"No speech found")}<div class="card"><p>I couldn't hear any speech in that take. Make sure the mic isn't covered and you're close to the phone, then run it back.</p></div><button class="btn primary mt16" id="b">Try again</button>`;$("#b").onclick=again;return}
+  if(frames){try{frameBlobs=await grabFrames(url,a.duration)}catch(e){}set("frames",1)}
+  await coachTake(a,{context,prompt,frameBlobs,withCam:!!frames,label,title,drill,again,set,audioOnly},url);
+}
+async function coachTake(a,{context,prompt,frameBlobs,withCam,label,title,drill,again,set,audioOnly},url){
+  frameBlobs=frameBlobs||[];set=set||(()=>{});const frames=withCam;
+  set("structure",0.3);
+  const ph=a.phrases.map((p,i)=>`[${i}] ${p.s.toFixed(1)}s-${p.e.toFixed(1)}s ${p.wpm}wpm${p.gapBefore>0.7?` (after ${p.gapBefore.toFixed(1)}s pause)`:""}: "${p.text}"`).join("\n");
+  const SUBK=frames?`"Pace":0-100,"Fluency":0-100,"Pauses":0-100,"Confidence":0-100,"Structure":0-100,"Hook":0-100,"Eye Line":0-100,"Framing":0-100`:`"Pace":0-100,"Fluency":0-100,"Pauses":0-100,"Confidence":0-100,"Structure":0-100,"Hook":0-100`;
+  const shape=`{"score":0-100,"headline":"3-6 word verdict","sub":{${SUBK}},"moments":[{"type":"change or worked","phrase":phrase index number,"title":"short label","fix":"for change: what went wrong and exactly how to fix it; for worked: why it works and to keep doing it. 1-2 sentences","better":"for change only: the better way to say that exact line"}],"next":"one specific thing to try next take","example":{"before":"one of his weak lines, exact words","after":"the same line said better"},"rewrite":"his whole take rewritten tighter in his voice, same length or shorter"}`;
+  let fb=null;
+  try{
+    let canImg=false;if(frameBlobs.length){try{canImg=S.sample.limits?!!(await S.sample.limits()).images:true}catch(e){}}
+    fb=await ai(`DRILL: Speech Analyzer. The audio was transcribed on device by a speech model with word timings, so these numbers are real measurements of his voice.
+CONTEXT: ${context||"free talk"}${prompt?`\nPROMPT HE WAS ANSWERING: ${prompt}`:""}
+MEASURED: ${a.duration.toFixed(1)}s total, ${a.words} words, overall pace ${a.wpm} wpm (target 145-175 for reels; 140-165 for podcast/sales), ${a.firstWord.toFixed(2)}s of dead air before first word, ${a.pauses.length} pauses over 0.7s ${a.pauses.length?"(at "+a.pauses.map(p=>p.at.toFixed(1)+"s for "+p.len.toFixed(1)+"s").join(", ")+")":""}, ${a.hesitations.length} likely um/uh sounds the transcript dropped ${a.hesitations.length?"(at "+a.hesitations.map(h=>h.at.toFixed(1)+"s").join(", ")+")":""}, filler words in transcript: ${JSON.stringify(a.fillers.hits)}, vocal energy variety ${a.variety}/100 (under 40 = monotone).
+PHRASES (index, time, pace, words):
+${ph}
+${frameBlobs.length&&canImg?`${frameBlobs.length} video frames attached in time order: judge eye contact with the lens vs the screen, framing, light on face and gold, posture, how the jewelry is shown. Score "Eye Line" and "Framing".`:""}
+Give 2-3 moments of type "change" (most important first) and 1 of type "worked", each tied to a phrase index. Fast phrases (>190 wpm) with an important idea, long gaps, mumbled ideas, weak openers and missing calls to action are prime "change" moments. Hook = how strong the first phrase is.`,shape,frameBlobs.length&&canImg?{images:frameBlobs}:{});
+    if(!fb||typeof fb.score!=="number")throw 0;
+  }catch(e){fb=localSpeechFeedback(a,!!frames)}
+  set("structure",1);
+  await saveSession({ts:Date.now(),drill,title,score:Math.round(fb.score),sub:fb.sub||{},wpm:a.wpm,fillers:a.fillers.total+a.hesitations.length,text:a.text.slice(0,600)});
+  speechResult(fb,a,url,{label,title,again,context,prompt,audioOnly});
+}
+function localSpeechFeedback(a,withCam){
+  const f=a.fillers.total+a.hesitations.filter(x=>x.len>=0.3).length*0.5,mins=Math.max(a.duration,30)/60,fpm=f/mins;
+  const pace=a.wpm>=145&&a.wpm<=175?92:a.wpm<145?clamp(92-(145-a.wpm)*1.3,30,92):clamp(92-(a.wpm-175)*1.2,30,92);
+  const flu=clamp(Math.round(100-fpm*7),25,100);
+  const ppm=a.pauses.length/mins;const pau=ppm<0.5&&a.wpm>180?55:ppm>6?55:85;
+  const conf=clamp(a.variety+35,30,100);
+  const hook=clamp(Math.round(100-a.firstWord*35-(WEAK_OPEN.some(w=>a.text.toLowerCase().startsWith(w))?30:0)),20,100);
+  const lastP=(a.phrases[a.phrases.length-1]||{text:""}).text.toLowerCase();
+  const struct=CTA_WORDS.some(c=>lastP.includes(c))?85:60;
+  const sub={Pace:Math.round(pace),Fluency:flu,Pauses:pau,Confidence:conf,Structure:struct,Hook:hook};
+  const score=Math.round(Object.values(sub).reduce((x,y)=>x+y,0)/6);
+  const moments=[];
+  const fast=a.phrases.map((p,i)=>({p,i})).filter(x=>x.p.n>=5&&x.p.wpm>195).sort((x,y)=>y.p.wpm-x.p.wpm)[0];
+  if(fast)moments.push({type:"change",phrase:fast.i,title:"Rushed",fix:`You hit ${fast.p.wpm} words per minute here. Slow down and take a breath in the middle of this idea.`,better:fast.p.text.split(/,| and /).slice(0,2).join(". ")});
+  if(a.firstWord>0.6)moments.push({type:"change",phrase:0,title:"Dead air at the start",fix:`${a.firstWord.toFixed(1)} seconds before your first word. Start talking the second you hit record, or trim it.`,better:"Open with the most impressive fact."});
+  if(a.hesitations.length)moments.push({type:"change",phrase:Math.max(0,a.phrases.findIndex(p=>p.s>a.hesitations[0].at)-1),title:"Um / uh sound",fix:"I heard voice with no words, usually an um or uh. Replace it with a silent pause.",better:"Pause. Then say it."});
+  const good=a.phrases.map((p,i)=>({p,i})).filter(x=>x.p.wpm>=140&&x.p.wpm<=175&&x.p.n>=4)[0];
+  if(good)moments.push({type:"worked",phrase:good.i,title:"Good tempo",fix:"Clear and measured. Keep this pace on your key lines."});
+  return {score,headline:score>=85?"Ready to post":score>=70?"Clear delivery":score>=55?"Getting there":"Run it back",sub:withCam?Object.assign(sub):sub,moments,next:moments[0]?moments[0].fix:"Same take, stronger first line.",example:null,rewrite:""};
+}
+function tileLabel(k,v,a){
+  if(k==="Pace")return a.wpm<140?"Slow":a.wpm>180?"Fast":"Target";
+  if(k==="Pauses")return v>=75?"Natural":a.pauses.length/Math.max(a.duration/60,0.2)>6?"Too many":"Off";
+  if(k==="Fluency")return v>=80?"Optimal":v>=60?"Some fillers":"Choppy";
+  if(k==="Confidence")return v>=80?"Strong":v>=60?"Target":"Low";
+  return v>=80?"Strong":v>=60?"OK":"Weak";
+}
+function fmtT(s){s=Math.max(0,s);return Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0")}
+function speechResult(fb,a,url,meta){
+  const moments=(fb.moments||[]).filter(x=>a.phrases[x.phrase]).slice(0,4);
+  const order=[...moments].sort((x,y)=>a.phrases[x.phrase].s-a.phrases[y.phrase].s);
+  const num=new Map(order.map((m,i)=>[m,i+1]));
+  const dur=Math.max(a.duration,0.1);
+  const subs=Object.entries(fb.sub||{}).filter(([k,v])=>typeof v==="number");
+  const color=v=>v>=80?"var(--lime)":v>=60?"var(--gold)":"var(--red)";
+  // transcript with highlights
+  const fset=new Set(["um","uh","umm","uhh","like","basically","literally","bro","honestly","actually"]);
+  const tx=a.phrases.map(p=>{const cls=p.wpm>195?"color:#ff9a9a":p.wpm<120?"color:#9ab8ff":"";return `<span style="${cls}">${p.words.map(w=>fset.has(w.toLowerCase().replace(/[^a-z]/g,""))?`<b style="color:var(--red)">${esc(w)}</b>`:esc(w)).join(" ")}</span>`}).join(" <span class='dim'>/</span> ");
+  app.innerHTML=`${topBar(meta.label,meta.title)}
+  <div class="center"><div class="score">${Math.round(fb.score)}<span class="dim" style="font-size:28px">/100</span></div><div class="tiny gold mt8">Your speech score</div><h2 class="mt8">${esc(fb.headline||"")}</h2>
+  <p class="small mute mt8">${a.wpm} wpm · ${a.fillers.total+a.hesitations.length} fillers · ${a.pauses.length} long pauses · ${fmtT(a.duration)}</p></div>
+  <div class="grid2 mt24">${subs.map(([k,v])=>`<div class="card" style="padding:14px"><div class="row between"><b style="color:${color(v)}">${esc(k)}</b><span style="font-weight:800">${Math.round(v)}</span></div><div class="mute small mt8">${tileLabel(k,v,a)}</div><div class="bar mt8"><i style="width:${clamp(v,0,100)}%;background:${color(v)}"></i></div></div>`).join("")}</div>
+  <div class="card mt16">
+    <div class="row between"><div><b style="color:var(--gold)">Your take</b><div class="small mute">Target 145 to 175 wpm · you: ${a.wpm}</div></div>${url?'<button class="chip" id="play">▶ Play</button>':""}</div>
+    <div style="position:relative;height:96px;margin-top:14px">
+      <div style="position:absolute;left:0;right:0;top:0;height:30px">${(()=>{let last=-99,off=0;return order.map(m=>{const p=a.phrases[m.phrase];const pct=p.s/dur*100;off=pct-last<7?off+30:0;last=pct;return `<button data-mk="${num.get(m)}" style="position:absolute;left:calc(${pct.toFixed(1)}% - 14px + ${off}px);top:0;width:28px;height:28px;border-radius:50%;border:2px solid ${m.type==="worked"?"var(--grn)":"var(--red)"};background:#140f05;color:${m.type==="worked"?"var(--grn)":"#ff9a9a"};font-weight:800;cursor:pointer">${num.get(m)}</button>`}).join("")})()}</div>
+      <div style="position:absolute;left:0;right:0;top:38px;height:44px;display:flex;align-items:center;gap:2px">${a.bars.map(b=>`<i style="flex:1;height:${Math.max(8,b*100)}%;background:#4a4232;border-radius:3px"></i>`).join("")}</div>
+      <div id="ph" style="position:absolute;top:34px;width:2px;height:52px;background:var(--lime);left:0;display:none"></div>
+      <div class="row between small dim" style="position:absolute;left:0;right:0;bottom:-4px"><span>0:00</span><span>${fmtT(a.duration)}</span></div>
+    </div>
+  </div>
+  ${order.length?`<div class="hscroll mt16" id="mc">${order.map(m=>{const p=a.phrases[m.phrase],n=num.get(m),bad=m.type!=="worked";return `<div class="fb ${bad?"bad":"good"}" id="m${n}"><div class="row between"><div class="row"><span class="pill ${bad?"r":"g"}">${n}</span><b>${bad?"What to change":"What worked"}</b></div><button class="chip" data-seek="${p.s}">▶ ${fmtT(p.s)}</button></div><div style="font-weight:700;margin-top:10px">${esc(m.title||"")}</div><p class="mt8">${esc(m.fix||"")}</p><p class="q">“${esc(p.text)}”</p><div class="row mt8"><span class="pill ${p.wpm>195||p.wpm<120?"r":"g"}">${p.wpm} wpm</span></div>${bad&&m.better?`<div class="better">Say: ${esc(m.better)}</div>`:""}</div>`}).join("")}</div>`:""}
+  ${fb.next?`<div class="card gold mt16"><div class="tiny gold">👁️ Try this next time</div><p class="mt8">${esc(fb.next)}</p></div>`:""}
+  ${fb.example&&fb.example.before&&fb.example.after&&fb.example.after!==fb.example.before?`<div class="card mt16"><div class="tiny dim">🧩 Example</div><p class="mt8 mute">Instead of “${esc(fb.example.before)}”</p><p class="mt8" style="font-weight:700;color:#a9f5c4">Say “${esc(fb.example.after)}”</p></div>`:""}
+  ${fb.rewrite?`<div class="card mt16"><div class="row between"><div class="tiny lime">Say it like this</div><button class="chip" id="cp">Copy</button></div><p class="mt8" style="font-size:17px;font-weight:600">${esc(fb.rewrite)}</p></div>`:""}
+  <div class="card mt16"><div class="tiny dim">What I heard</div><p class="mt8" style="line-height:1.7">${tx}</p><p class="tiny dim mt12"><span style="color:#ff9a9a">red</span> = rushed · <span style="color:#9ab8ff">blue</span> = slow · <b style="color:var(--red)">bold</b> = filler${a.hesitations.length?` · plus ${a.hesitations.length} um/uh sound${a.hesitations.length>1?"s":""} the transcript skipped`:""}</p></div>
+  ${!S.sample&&HAS_ENGINE?`<div class="card gold mt16"><div class="tiny gold">🧠 Want the full AI coach breakdown?</div><p class="small mute mt8">This version scores you right on your phone. For deeper coaching written for your brand, send this take to your Claude app.</p><button class="btn primary mt12" id="hand">Send to AI coach in Claude</button></div>`:""}
+  <div class="row mt24"><button class="btn dark" id="again" style="flex:1">↻ Try again</button><button class="btn primary" id="cont" style="flex:1.4">Continue</button></div>
+  ${url?`<${meta.audioOnly?"audio":"video"} id="pl" src="${url}" playsinline preload="auto" style="display:none"></${meta.audioOnly?"audio":"video"}>`:""}`;
+  bindBack();
+  const hd=$("#hand");if(hd)hd.onclick=()=>handoff(a,meta);
+  const pl=$("#pl"),ph=$("#ph");let stopAt=null;
+  if(pl){pl.ontimeupdate=()=>{ph.style.display="block";ph.style.left=(pl.currentTime/dur*100)+"%";if(stopAt&&pl.currentTime>=stopAt){pl.pause();stopAt=null}};
+  $("#play").onclick=()=>{if(pl.paused){stopAt=null;pl.play().catch(()=>toast("Tap again to play"))}else pl.pause()};
+  app.querySelectorAll("[data-seek]").forEach(b=>b.onclick=()=>{const s=+b.dataset.seek;pl.currentTime=Math.max(0,s-0.3);const p=a.phrases.find(x=>Math.abs(x.s-s)<0.01);stopAt=p?p.e+0.4:null;pl.play().catch(()=>{})});}
+  else app.querySelectorAll("[data-seek]").forEach(b=>b.classList.add("hidden"));
+  app.querySelectorAll("[data-mk]").forEach(b=>b.onclick=()=>{const c=document.getElementById("m"+b.dataset.mk);if(c)c.scrollIntoView({behavior:"smooth",inline:"start",block:"nearest"})});
+  $("#again").onclick=meta.again;$("#cont").onclick=()=>go("home");
+  const cp=$("#cp");if(cp)cp.onclick=()=>navigator.clipboard.writeText(fb.rewrite).then(()=>toast("Copied")).catch(()=>toast("Copy blocked"));
+}
+
+/* ===================== DRILL: SPEECH ANALYZER ===================== */
+function dAnalyzer(ctx,prompt){
+  ctx=ctx||"Reel";prompt=prompt||pick(ANALYZER_CTX[ctx]);
+  if(!HAS_ENGINE)return analyzerLink(ctx,prompt);
+  preloadEngine();
+  const canMic=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
+  app.innerHTML=`${topBar("Speech Analyzer","It actually listens")}
+  <div class="center"><div class="ico" style="font-size:56px">🎙️</div><h1 class="mt12">Analyze your speech</h1><p class="mute mt8">Find out how you really sound: pace, pauses, confidence, fillers and structure. Your voice is transcribed right on your phone.</p><div class="mt12" id="eng"></div></div>
+  <div class="tiny dim mt24">1. Pick your context</div>
+  <div class="row mt12" style="flex-wrap:wrap;gap:8px">${Object.keys(ANALYZER_CTX).map(k=>`<button class="chip ${k===ctx?"on":""}" data-ctx="${k}">${k===ctx?"✓ ":""}${k}</button>`).join("")}</div>
+  <div class="tiny dim mt24">2. Your prompt</div>
+  <div class="card mt12"><p style="font-size:19px;font-weight:700">${esc(prompt)}</p><button class="chip mt12" id="sw">↻ Switch</button></div>
+  <div class="tiny dim mt24">3. Talk for up to 60 seconds</div>
+  ${canMic?`<div class="card mt12 center" id="recbox">
+    <button id="mic" style="width:120px;height:120px;border-radius:50%;border:0;background:var(--lime);color:#0c1200;font-size:46px;cursor:pointer;box-shadow:0 0 0 10px rgba(184,255,60,.12)">🎙️</button>
+    <div class="timer mt16" id="rt">0:00 <span class="of">/ 1:00</span></div>
+    <div class="row mt8" id="lv" style="justify-content:center;gap:4px;height:34px;align-items:center">${Array.from({length:20},()=>'<i style="width:5px;height:6px;border-radius:3px;background:#3a3427;display:block"></i>').join("")}</div>
+    <p class="small mute mt8" id="rh">Tap the mic and start talking</p>
+  </div>`:""}
+  <label class="btn ${canMic?"dark":"lime"} mt12" style="cursor:pointer">🎥 ${canMic?"Or film it on camera":"Record now"}<input type="file" accept="video/*" capture="user" class="hidden" id="rec"></label>
+  <label class="btn ghost mt12" style="cursor:pointer">⬆ Upload a video or voice memo<input type="file" accept="video/*,audio/*" class="hidden" id="up"></label>
+  <p class="tiny dim center mt16">Prop the phone at eye level. Talk to the lens like it's a client.</p>`;
+  bindBack(()=>{stopRec(true);go(S.tab)});paintEngine();
+  app.querySelectorAll("[data-ctx]").forEach(b=>b.onclick=()=>{stopRec(true);dAnalyzer(b.dataset.ctx)});
+  $("#sw").onclick=()=>{stopRec(true);dAnalyzer(ctx,pick(ANALYZER_CTX[ctx].filter(x=>x!==prompt)))};
+  const opts={context:ctx,prompt,label:"Speech Analyzer",title:ctx,drill:"analyzer",again:()=>dAnalyzer(ctx,prompt)};
+  const run=e=>{const f=e.target.files[0];if(f){stopRec(true);analyzeTake(f,opts)}};
+  $("#rec").onchange=run;$("#up").onchange=run;
+  if(canMic)$("#mic").onclick=()=>REC?stopRec(false):startRec(f=>analyzeTake(f,Object.assign({audioOnly:true},opts)));
+}
+/* live mic recording (works on the GitHub Pages version, not inside Claude's frame) */
+let REC=null;
+async function startRec(onDone){
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}
+  catch(e){toast("Mic blocked. Allow microphone for this site in Settings");return}
+  const chunks=[];const mr=new MediaRecorder(stream);
+  const AC=window.AudioContext||window.webkitAudioContext;const ac=new AC();const an=ac.createAnalyser();an.fftSize=256;ac.createMediaStreamSource(stream).connect(an);
+  const data=new Uint8Array(an.frequencyBinCount);const t0=Date.now();
+  REC={mr,stream,ac,cancel:false,raf:0};
+  mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  mr.onstop=()=>{stream.getTracks().forEach(t=>t.stop());try{ac.close()}catch(e){};cancelAnimationFrame(REC&&REC.raf);const c=REC&&REC.cancel;REC=null;
+    if(c||!chunks.length)return;const type=mr.mimeType||chunks[0].type||"audio/mp4";
+    onDone(new File(chunks,"take."+(type.includes("webm")?"webm":"m4a"),{type}))};
+  mr.start(250);
+  const mic=$("#mic"),rt=$("#rt"),rh=$("#rh"),bars=[...document.querySelectorAll("#lv i")];
+  if(mic){mic.textContent="■";mic.style.background="var(--red)"}if(rh)rh.textContent="Recording... tap to stop";
+  const loop=()=>{if(!REC)return;const s=(Date.now()-t0)/1000;if(rt)rt.innerHTML=`${fmt(s)} <span class="of">/ 1:00</span>`;
+    an.getByteTimeDomainData(data);let m=0;for(const v of data)m=Math.max(m,Math.abs(v-128));
+    bars.forEach((b,i)=>{const h=Math.max(6,Math.min(34,(m/128)*34*(0.6+Math.random()*0.8)));b.style.height=h+"px";b.style.background=m>8?"var(--lime)":"#3a3427"});
+    if(s>=60){stopRec(false);return}REC.raf=requestAnimationFrame(loop)};
+  loop();
+}
+function stopRec(cancel){if(!REC)return;REC.cancel=!!cancel;try{REC.mr.stop()}catch(e){}}
+
+/* hand a take from the phone app to the AI coach inside Claude */
+function packTake(a,meta){
+  const o={v:1,c:meta.context||"",p:meta.prompt||"",d:+a.duration.toFixed(1),w:a.wpm,f:+a.firstWord.toFixed(2),n:a.words,va:a.variety,
+    pa:a.pauses.map(p=>[+p.at.toFixed(1),+p.len.toFixed(1)]),h:a.hesitations.map(x=>[+x.at.toFixed(1),+x.len.toFixed(2)]),
+    ph:a.phrases.map(p=>[+p.s.toFixed(2),+p.e.toFixed(2),p.wpm,p.text,+(p.gapBefore||0).toFixed(2)]),b:a.bars.map(x=>Math.round(x*9)).join("")};
+  return "OCC1:"+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+}
+function unpackTake(s){
+  const m=String(s).match(/OCC1:([A-Za-z0-9+/=]+)/);if(!m)return null;
+  const o=JSON.parse(decodeURIComponent(escape(atob(m[1]))));
+  const phrases=o.ph.map(([s,e,wpm,text,g])=>({s,e,wpm,text,words:text.split(/\s+/),n:text.split(/\s+/).length,gapBefore:g||0}));
+  const text=phrases.map(p=>p.text).join(" ");
+  return {a:{duration:o.d,wpm:o.w,firstWord:o.f,words:o.n,variety:o.va,pauses:o.pa.map(([at,len])=>({at,len})),hesitations:o.h.map(([at,len])=>({at,len})),phrases,text,bars:(o.b||"").split("").map(x=>+x/9),fillers:countFillers(text)},context:o.c,prompt:o.p};
+}
+async function handoff(a,meta){
+  const code=packTake(a,meta);
+  try{await navigator.clipboard.writeText(code);toast("Copied. Opening Claude...")}catch(e){toast("Copy blocked");return}
+  setTimeout(()=>{location.href=ARTIFACT_URL+"#review"},700);
+}
+function pasteBox(){
+  return `<div class="card gold mt16"><div class="tiny gold">🧠 AI coach for a recorded take</div><p class="small mute mt8">Recorded in the Speech Analyzer app? Tap the box, then Paste. Your coach breaks it down here.</p><textarea id="paste" rows="2" class="mt12" placeholder="Paste here"></textarea></div>`;
+}
+function bindPaste(){
+  const p=$("#paste");if(!p)return;
+  const go2=()=>{const r=(()=>{try{return unpackTake(p.value)}catch(e){return null}})();if(!r){if(p.value.trim())toast("That's not a take code");return}
+    loading("Coach is reviewing your take...");
+    coachTake(r.a,{context:r.context,prompt:r.prompt,label:"AI Coach",title:r.context||"Your take",drill:"analyzer",again:()=>go("review")},null)};
+  p.addEventListener("paste",()=>setTimeout(go2,50));p.addEventListener("input",()=>{if(p.value.includes("OCC1:"))go2()});
+}
+function analyzerLink(ctx,prompt){
+  app.innerHTML=`${topBar("Speech Analyzer","It actually listens")}
+  <div class="center"><div class="ico" style="font-size:56px">🎙️</div><h1 class="mt12">Speech Analyzer</h1><p class="mute mt8">The analyzer that actually hears your voice lives in its own app, because Claude can't use your mic. Record there, then send the take back here for the full AI coach breakdown.</p></div>
+  <a class="btn lime mt24" href="${PAGES_URL}#analyzer" target="_blank" rel="noopener" style="text-decoration:none">🎙️ Open Speech Analyzer</a>
+  <p class="small dim center mt8">${PAGES_URL.replace("https://","")}</p>
+  ${pasteBox()}`;
+  bindBack();bindPaste();
+}
+
+/* ===================== VIDEO REVIEW ===================== */
+function vReview(){
+  if(!HAS_ENGINE){
+    app.innerHTML=`<h1>Review a Take</h1><p class="mute mt8">Get coached on a take you recorded, or have the AI check your framing on a video.</p>
+    ${pasteBox()}
+    <label class="tile mt16 center" style="display:block;padding:28px 18px">
+      <div class="ico" style="font-size:48px">🎬</div><div style="font-weight:800;font-size:18px;margin-top:12px">Check my framing</div><div class="small mute mt8">Upload a reel. AI looks at eye line, light, framing and how you show the piece</div>
+      <input type="file" id="vf" accept="video/*" class="hidden">
+    </label>
+    <a class="btn dark mt16" href="${PAGES_URL}#review" target="_blank" rel="noopener" style="text-decoration:none">🎙️ Full voice + video review (Speech Analyzer app)</a>`;
+    bindPaste();
+    $("#vf").onchange=e=>{const f=e.target.files[0];if(f)framingCheck(f)};
+    return;
+  }
+  preloadEngine();
+  app.innerHTML=`<h1>Review a Take</h1><p class="mute mt8">Upload a reel you filmed or film one now. It listens to every word and measures your delivery, then grades it like a coach would.</p>
+  <div class="mt12" id="eng"></div>
+  <label class="tile mt16 center" style="display:block;padding:34px 18px">
+    <div class="ico" style="font-size:54px">🎬</div><div style="font-weight:800;font-size:18px;margin-top:12px">Record or upload a video</div><div class="small mute mt8">15 to 90 seconds works best</div>
+    <input type="file" id="vf" accept="video/*" class="hidden">
+  </label>
+  <input type="text" id="ctx" class="mt12" placeholder="What's this video? (optional) e.g. Cuban link reveal reel">
+  <div class="card mt16"><div class="tiny dim">What gets checked</div><div class="steps mt8">
+   <div class="s"><span>🗣️ Every word you said, with timing</span><span class="dim small">on device</span></div>
+   <div class="s"><span>⏱️ Pace per sentence, rushed spots</span><span class="dim small">on device</span></div>
+   <div class="s"><span>⏸️ Dead air, long pauses, um/uh</span><span class="dim small">on device</span></div>
+   <div class="s"><span>🔊 Energy and monotone</span><span class="dim small">on device</span></div>
+   <div class="s"><span>🧠 Full AI breakdown + framing check</span><span class="dim small">in Claude</span></div>
+  </div></div>`;
+  paintEngine();
+  $("#vf").onchange=e=>{const f=e.target.files[0];if(f)analyzeTake(f,{context:$("#ctx").value.trim()||"Instagram/TikTok reel",frames:!!S.sample,label:"Review a Take",title:"Video review",drill:"review",again:()=>go("review")})};
+}
+async function framingCheck(file){
+  const url=URL.createObjectURL(file);
+  loading("Looking at your framing...");
+  let frames=[];try{frames=await grabFrames(url,null)}catch(e){}
+  let fb;
+  try{
+    if(!frames.length)throw 0;
+    fb=await ai(`DRILL: Framing check on a real Instagram/TikTok take. ${frames.length} frames attached in time order. Judge: eye contact with the lens vs the screen, framing (head and chest, piece visible), light on face and on the gold, background, posture and energy on the face, how the jewelry is shown (close, still, in focus). Use sub keys exactly: "Eye Line","Framing","Light","Piece Shot","Presence". 'quote' describes the moment (e.g. "frame 2: eyes on screen"). 'rewrite' = shot direction for the next take in 2-3 short sentences.`,FB_SHAPE.replace(`"Hook":0-100,"Pace":0-100,"Fillers":0-100,"Clarity":0-100,"Confidence":0-100,"CTA":0-100`,`"Eye Line":0-100,"Framing":0-100,"Light":0-100,"Piece Shot":0-100,"Presence":0-100`),{images:frames});
+    if(!fb||typeof fb.score!=="number")throw 0;
+  }catch(e){app.innerHTML=`${topBar("Review a Take","Couldn't check it")}<div class="card"><p>I couldn't read frames from that video or the AI coach isn't connected. Try another clip.</p></div><button class="btn primary mt16" id="b">Back</button>`;$("#b").onclick=()=>go("review");return}
+  await saveSession({ts:Date.now(),drill:"review",title:"Framing check",score:Math.round(fb.score),sub:fb.sub||{},text:""});
+  resultScreen(fb,{label:"Review a Take",title:"Framing check",again:()=>go("review")});
+}
+
+function grabFrames(url,dur){
+  return new Promise((resolve)=>{
+    const v=document.createElement("video");v.muted=true;v.playsInline=true;v.preload="auto";v.src=url;
+    const out=[];let times=[];
+    const done=()=>resolve(out);
+    const to=setTimeout(done,15000);
+    v.onloadedmetadata=()=>{
+      const d=dur||v.duration||10;times=[0.3,d*0.3,d*0.6,Math.max(0.3,d-0.6)];next();
+    };
+    function next(){if(!times.length){clearTimeout(to);done();return}v.currentTime=Math.min(times.shift(),(v.duration||1)-0.05)}
+    v.onseeked=()=>{
+      try{if(!v.videoWidth){next();return}const w=480,h=Math.round(w*(v.videoHeight/v.videoWidth));const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(v,0,0,w,h);
+        c.toBlob(b=>{if(b)out.push(b);next()},"image/jpeg",0.72)}catch(e){next()}
+    };
+    v.onerror=()=>{clearTimeout(to);done()};
+  });
+}
+
+/* ===================== CARDS ===================== */
+function vCards(){
+  const sk=SWAPS.filter((x,i)=>S.known["s"+i]).length,bk=BODY.filter((x,i)=>S.known["b"+i]).length;
+  app.innerHTML=`<h1>Learn</h1><p class="mute mt8">Short playbooks, then cards to lock it in.</p>
+  <div class="tiny dim mt24">Playbook</div>
+  <div class="grid2 mt12">${GUIDES.map((g,i)=>`<button class="tile" data-g="${i}"><div class="ico">${g.e}</div><div style="font-weight:700;margin-top:10px">${esc(g.t)}</div><div class="small mute mt8">${esc(g.tag)}</div></button>`).join("")}</div>
+  <div class="tiny dim mt24">Cards</div>
+  <button class="tile mt12 row" style="gap:14px" id="sw"><div class="ico" style="font-size:40px">🔁</div><div style="flex:1"><div style="font-weight:800;font-size:18px">Swap Lines</div><div class="small mute mt8">What you say now vs what a closer says</div><div class="bar mt12"><i style="width:${sk/SWAPS.length*100}%"></i></div><div class="small dim mt8">${sk}/${SWAPS.length} known</div></div></button>
+  <button class="tile mt12 row" style="gap:14px" id="bl"><div class="ico" style="font-size:40px">🧍</div><div style="flex:1"><div style="font-weight:800;font-size:18px">Camera Body Language</div><div class="small mute mt8">What reads confident on a phone screen</div><div class="bar mt12"><i style="width:${bk/BODY.length*100}%"></i></div><div class="small dim mt8">${bk}/${BODY.length} known</div></div></button>
+  <button class="btn ghost mt24" id="rs">Reset known cards</button>`;
+  $("#sw").onclick=()=>deck("s");$("#bl").onclick=()=>deck("b");
+  app.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{window.scrollTo(0,0);guide(+b.dataset.g)});
+  $("#rs").onclick=()=>{S.known={};saveKnown();vCards();toast("Reset")};
+}
+function deck(kind){
+  const all=(kind==="s"?SWAPS:BODY).map((c,i)=>({c,i}));
+  let queue=all.filter(x=>!S.known[kind+x.i]);if(!queue.length)queue=all.slice();
+  function draw(){
+    if(!queue.length){app.innerHTML=`${topBar(kind==="s"?"Swap Lines":"Body Language","All done")}<div class="center mt24"><div class="ico" style="font-size:72px">🏆</div><h1 class="mt16">Deck cleared</h1><p class="mute mt8">Now use them on camera. Run a Hook Lab.</p></div><button class="btn primary mt24" id="h">Run a Hook Lab</button>`;bindBack();$("#h").onclick=()=>dHook();return}
+    const {c,i}=queue[0];
+    const front=kind==="s"
+      ?`<div class="swap dont"><div class="center"><span class="pill r">✗ DON'T</span></div><div class="l">“${esc(c.d)}”</div></div><div style="height:12px"></div><div class="swap do"><div class="center"><span class="pill g">✓ DO</span></div><div class="l">“${esc(c.o)}”</div></div><div class="tiny dim center mt12">Tap to explain</div>`
+      :`<div class="bigemoji" style="flex:1;display:flex;align-items:center;justify-content:center">${c.e}</div><h2 class="center">${esc(c.n)}</h2><div class="tiny dim center mt12">Tap to flip</div>`;
+    const back=kind==="s"
+      ?`<div class="swap dont" style="flex:none"><div class="small"><b style="color:#fff">Why it hurts:</b> ${esc(c.w)}</div></div><div style="height:12px"></div><div class="swap do" style="flex:1;justify-content:flex-start"><div class="l" style="font-size:19px">“${esc(c.o)}”</div><div class="small mt8"><b style="color:#fff">When:</b> ${esc(c.when)}</div><div class="small"><b style="color:#fff">What it says:</b> ${esc(c.c)}</div></div>`
+      :`<div class="bigemoji" style="font-size:70px">${c.e}</div><h2 class="center mt8">${esc(c.n)}</h2><div class="center mt12"><span class="pill ${c.pos?"g":"r"}">${c.pos?"POSITIVE":"NEGATIVE"}</span></div><p class="mt16"><b>${c.pos?"How to do it":"What it is"}:</b> <span class="mute">${esc(c.how)}</span></p><p class="mt12"><b>${c.pos?"When it works":"Why it hurts"}:</b> <span class="mute">${esc(c.pos?c.when:c.why)}</span></p>`;
+    app.innerHTML=`${topBar(kind==="s"?"Swap Lines":"Body Language",queue.length+" card"+(queue.length===1?"":"s")+" to go")}
+    <div class="flip" id="fl"><div class="inner"><div class="face">${front}</div><div class="face rear">${back}</div></div></div>
+    <div class="row mt24"><button class="btn dark" id="lr" style="flex:1">✗ Learning</button><button class="btn primary" id="kn" style="flex:1">✓ Know it</button></div>`;
+    bindBack(()=>go("cards"));
+    $("#fl").onclick=()=>$("#fl").classList.toggle("on");
+    $("#lr").onclick=()=>{queue.push(queue.shift());S.known[kind+i]=false;saveKnown();draw()};
+    $("#kn").onclick=()=>{queue.shift();S.known[kind+i]=true;saveKnown();draw()};
+  }
+  draw();
+}
+
+/* ===================== PROGRESS ===================== */
+function vProgress(){
+  const ss=S.sessions.filter(s=>!s.noscore);
+  const pts=ss.slice(-20).map(s=>s.score);
+  const w=340,h=80;
+  const path=pts.length>1?pts.map((v,i)=>`${i?"L":"M"}${(i/(pts.length-1)*w).toFixed(1)},${(h-6-(v/100)*(h-12)).toFixed(1)}`).join(" "):"";
+  const byDrill={};ss.forEach(s=>{(byDrill[s.drill]=byDrill[s.drill]||[]).push(s.score)});
+  const fillers=ss.filter(s=>typeof s.fillers==="number").slice(-10);
+  const avgF=fillers.length?(fillers.reduce((a,b)=>a+b.fillers,0)/fillers.length).toFixed(1):"--";
+  const wp=ss.filter(s=>s.wpm).slice(-10);const avgW=wp.length?Math.round(wp.reduce((a,b)=>a+b.wpm,0)/wp.length):"--";
+  app.innerHTML=`<h1>Progress</h1>
+  <div class="grid2 mt24">
+   <div class="card"><div class="tiny dim">Reps</div><div class="display" style="font-size:40px;margin-top:6px">${S.sessions.length}</div></div>
+   <div class="card"><div class="tiny dim">Streak</div><div class="display lime" style="font-size:40px;margin-top:6px">${streak()}🔥</div></div>
+   <div class="card"><div class="tiny dim">Avg fillers</div><div class="display" style="font-size:40px;margin-top:6px">${avgF}</div><div class="small mute">per rep, last 10</div></div>
+   <div class="card"><div class="tiny dim">Avg pace</div><div class="display" style="font-size:40px;margin-top:6px">${avgW}</div><div class="small mute">wpm · target 145 to 175</div></div>
+  </div>
+  <div class="card mt16"><div class="tiny dim">Score trend</div>${pts.length>1?`<svg class="spark mt12" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><line x1="0" x2="${w}" y1="${h-6-0.8*(h-12)}" y2="${h-6-0.8*(h-12)}" stroke="#3d5a14" stroke-dasharray="4 4"/><path d="${path}" fill="none" stroke="#d6b25e" stroke-width="2.5" stroke-linejoin="round"/></svg><div class="small dim">dashed line = 80, post-ready</div>`:`<p class="mute mt8">Do 2 reps to see your trend.</p>`}</div>
+  <div class="card mt16"><div class="tiny dim">By drill</div><div class="steps mt8">${Object.keys(byDrill).length?Object.entries(byDrill).map(([k,v])=>{const d=DRILLS.find(x=>x.id===k)||{e:"•",t:k};const a=Math.round(v.reduce((x,y)=>x+y,0)/v.length);return `<div class="s"><span>${d.e} ${esc(d.t)}</span><span><span class="dim small">${v.length} reps · </span><b class="${a>=80?"lime":"gold"}">${a}</b></span></div>`}).join(""):'<p class="mute">Nothing yet. Start with today\'s rep.</p>'}</div></div>
+  <div class="tiny dim mt24">Recent</div>
+  <div class="col mt12">${S.sessions.slice(-12).reverse().map(s=>{const d=DRILLS.find(x=>x.id===s.drill)||{e:"•"};return `<div class="card row" style="padding:14px;gap:12px"><div class="ico">${d.e}</div><div style="flex:1;min-width:0"><b>${esc(s.title)}</b><div class="small mute" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.text||"")}</div><div class="tiny dim mt8">${new Date(s.ts).toLocaleDateString(undefined,{month:"short",day:"numeric"})} ${new Date(s.ts).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</div></div>${s.noscore?'<span class="pill y">PREP</span>':`<div class="display ${s.score>=80?"lime":"gold"}" style="font-size:30px">${s.score}</div>`}</div>`}).join("")||'<p class="mute">No reps yet.</p>'}</div>`;
+}
+
+/* ===================== BOOT ===================== */
+(function(){const h=(location.hash||"").slice(1);if(["home","drills","review","cards","progress"].includes(h))S.tab=h;go(S.tab);if(h==="analyzer")dAnalyzer();initCaps();if(HAS_ENGINE)preloadEngine();})();
+</script>
+</body>
+</html>
