@@ -127,7 +127,14 @@ const ARTIFACT_URL="https://claude.ai/artifact/VxTmzJFpPTinm85D78A8vg";
 const HAS_ENGINE=/github\.io$|^localhost$|^127\./.test(location.hostname);
 /* ===================== CONTENT ===================== */
 const COACH = `You are the private on-camera speaking coach for Diego Pereira. Diego is the bench jeweler and the face of Pereira Jewelry in Hartford CT: custom gold, Cuban links, nameplates, grillz, pendants, diamond work, gold buying. His audience is hip hop culture and small business owners who want to look good and invest. Brand voice: bold, street smart, luxury, confident, never corny, never corporate. Pereira Jewelry does not sell moissanite, never suggest it.
-Rules for your feedback: be direct, zero fluff, no generic advice. Quote his exact words. Every fix must give him a better line he can say out loud, in his voice, short and natural. Speech came from dictation, so punctuation may be missing and some "um/uh" may have been dropped; judge the words, not the typing.`;
+Rules for your feedback: be direct, zero fluff, no generic advice. Quote his exact words. Every fix must give him a better line he can say out loud, in his voice, short and natural. Speech came from dictation, so punctuation may be missing and some "um/uh" may have been dropped; judge the words, not the typing.
+Frameworks to coach with (name them when they apply):
+- Hook, Story, Offer for reels. Point first: never make people search for the conclusion.
+- Rule of Three: when he has many points, cut to the three the viewer needs.
+- ADD for questions and comments: Answer first, one Detail or proof, then why it matters to them (Relevance). Paraphrase a tough question before answering.
+- Voice: slow down on the one line that matters most, punch one word per sentence, end statements going down, swap filler for a silent pause, finish every word (no mumbling the ends).
+- Selling: ask questions before the price, find the interest behind the ask (budget, timing, impressing someone, a memory), anchor the price with a reason (weight, karat, hand work), trade instead of discount (deposit today, lighter weight, 10k vs 14k, timeline), stop talking after the number, use objective standards (gram weight, karat stamp, gold price).
+- Small talk: specific questions beat broad ones, pick one detail they said and ask about it, add one short thing about yourself so it is not an interview, open questions instead of yes/no.`;
 
 const HOOKS = [
  "Hook for a reel showing a 14k gold Cuban link coming off the bench",
@@ -179,6 +186,14 @@ const THREADS = [
  "I lost my chain at a concert two months ago."
 ];
 const SWAPS = [
+ {d:"Can I help you?",w:"Everyone says it, and the answer is always 'just looking'.",o:"What we making today?",when:"Someone walks in.",c:"Specific and warm. It assumes they came for something."},
+ {d:"Do you like it?",w:"Yes/no questions get one word back and the conversation dies.",o:"What do you like most about it?",when:"They try something on.",c:"Gets them talking about what they actually want."},
+ {d:"So yeah, um, there's a few things about this chain...",w:"You made them wait for the point.",o:"This is the heaviest 8mm in the case. Here's why.",when:"Explaining any piece.",c:"Point first, details after."},
+ {d:"I can knock off 200 if you want.",w:"A free discount teaches them your price was fake.",o:"I can do that number if you put the deposit down today.",when:"They push on price.",c:"Trade, never just give. Every move buys something back."},
+ {d:"How much were you trying to spend? (first thing)",w:"Asking budget before you know the story feels like a cash register.",o:"Who's it for? What's the occasion?",when:"Starting a custom consult.",c:"Story first. The budget comes out easier after."},
+ {d:"So, what do you think? ... Hello? ... We can work something out!",w:"Filling the silence after a price makes you sound unsure.",o:"(Say the price.) ... (Stay quiet.)",when:"Right after you give a number.",c:"Silence feels longer to the person who has to answer."},
+ {d:"Good question, so basically, well, it depends...",w:"Thinking out loud on camera sounds lost.",o:"Short answer: no. Here's the proof. Here's why it matters to you.",when:"Answering comments or podcast questions.",c:"ADD: Answer, Detail, Relevance."},
+ {d:"I'm a jeweler.",w:"A job title is easy to forget.",o:"I make the piece people saved up for since high school.",when:"'So what do you do?'",c:"Gives them something to ask about."},
  {d:"Hey guys, so today I'm gonna show you...",w:"Nobody waits for the intro. The first 2 seconds decide the swipe.",o:"This chain took 40 hours. Watch.",when:"The first line of any reel.",c:"You start in the action, so they stay for it."},
  {d:"It's kind of expensive, but...",w:"You apologized for your price before they even reacted.",o:"It's $4,800. Here's exactly where that money goes.",when:"Any time you say a price.",c:"You own the number. Confidence sells."},
  {d:"It's real gold, trust me bro.",w:"'Trust me' is what people say when they can't prove it.",o:"14 karat, stamped, tested right here on the bench. Look.",when:"When someone doubts the gold.",c:"Proof beats promises."},
@@ -214,6 +229,9 @@ const FILLERS = ["um","uh","uhh","umm","er","ah","like","you know","basically","
 const WEAK_OPEN = ["hey guys","what's up guys","whats up guys","so ","um","uh","today i'm gonna","today im gonna","in this video","hi everybody","what is up"];
 const CTA_WORDS = ["dm","link","pull up","come through","comment","call","book","visit","order","shop","follow","text","tap","store","bio"];
 const DRILLS = [
+ {id:"voice",e:"🔥",t:"Voice Warm-up",d:"5 minutes before you film. Relax, breathe, punch words"},
+ {id:"hotseat",e:"🪑",t:"Hot Seat",d:"Real comment or client question. Answer with ADD"},
+ {id:"priceprep",e:"🧮",t:"Price Prep",d:"Target, floor, trades and lines before a big sale"},
  {id:"analyzer",e:"🎙️",t:"Speech Analyzer",d:"Record yourself. It listens and scores every word"},
  {id:"hook",e:"🪝",t:"Hook Lab",d:"Say a scroll stopping first line in 5 seconds"},
  {id:"sharpen",e:"🎯",t:"Point Sharpener",d:"Same point in 60, 30, then 15 seconds"},
@@ -235,44 +253,54 @@ const COUNTER = [
  {s:"A client trying on a chain says:",q:"I don't know... my girl's gonna kill me if I spend this.",goal:"Reflect what he's feeling, then help him decide without pressure."}
 ];
 const GUIDES = [
- {e:"🎙️",t:"Voice Control",tag:"Sound like money",secs:[
-  ["Breathe from the belly","Before you hit record, take one slow breath into your stomach, not your chest. Chest breathing makes your voice thin and rushed. Belly air gives you a deeper, steadier sound, like you're not in a hurry because you don't need to be."],
-  ["Punch words","Every sentence has one word that matters: the price, the weight, the name, the karat. Hit that word a little louder and slower. Everything else stays normal. That's how a voice sounds confident without yelling."],
-  ["Land your sentences","A lot of people trail off or go up at the end, like a question. End statements going down. 'It's 14 karat.' Down. Period. Upward endings sound like you're asking permission."],
-  ["Pace","Reels: 145 to 175 words per minute. Faster on the story, slower on numbers. If the caption can't keep up with you, you're too fast."],
-  ["Pause instead of filler","When you feel 'um', 'like', 'bro' coming, close your mouth for half a second. On camera a pause reads as power. Filler reads as nerves."],
-  ["Warm up 60 seconds","Before filming: hum for 10 seconds, lip trill for 10, then say 'big black bug bleeds blue blood' 3 times fast. It wakes up your mouth so you don't mumble the first take."]
+ {e:"🎙️",t:"Voice Control",tag:"Sound like money",drill:"voice",secs:[
+  ["What a money voice sounds like","Warm, natural, strong without yelling, and never one note. Most people bury their best voice under habits: talking from the throat, rushing, mumbling the ends of words. You don't need a new voice. You need to strip the habits."],
+  ["Tension is the enemy","A tight throat and jaw make your voice thin and harsh, especially when you're nervous on camera. Before filming: yawn wide, finish with a long hum, let your jaw hang loose and wiggle it side to side. Your voice drops and gets fuller right away."],
+  ["Breathe low","Watch your shoulders when you breathe in. If they rise, you're breathing shallow. Breathe into your belly. Drill: take a breath and count out loud 1 to 10 on one breath without straining. When that's easy, read a caption out loud, one sentence per breath."],
+  ["Pitch lower, not deeper","Most people talk too high when they're nervous, and high sounds less sure. Bring your everyday pitch down a little, half a step at a time. Don't force a fake deep voice; that sounds muddy."],
+  ["Punch one word","Changing which word you hit changes the meaning. 'THIS chain is solid' (not that one). 'This chain is SOLID' (not hollow). Pick the one word that sells and hit it. One punch per sentence."],
+  ["Pace","The clear zone for talking is about 120 to 160 words a minute. Reels can run faster, but slow down on the price, the weight and the name. Speed up on the story, slow down on the facts."],
+  ["Finish every word","Open your mouth more than feels normal and finish the ends of words. 'Gonna' and 'jist' read as lazy on camera, and the captions get them wrong. Talking through a half-closed mouth is like talking behind a book."],
+  ["Keep it short","Voice exercises work in 5-minute bursts, not long sessions. If your throat feels scratchy, stop. The Voice Warm-up drill in this app is built to stay under 5 minutes."]
  ]},
- {e:"🧱",t:"Structure Frameworks",tag:"Say it clean",secs:[
-  ["Hook, Story, Offer (your sandwich)","Hook: the most interesting fact in one line. Story: what happened or what it is, 2 to 4 short lines. Offer: exactly what to do next. Every reel, every time."],
-  ["Rule of Three","When you have a lot to say, pick 3 points max. 'Three things make this chain different: it's solid, it's hand finished, and it's built here.' People remember three."],
-  ["PREP for answers","Point, Reason, Example, Point. Use it for 'why so expensive', podcast answers, any question you get put on the spot with. Say the answer first, not last."],
-  ["Before you film","Write the hook and the last line. Only those two. The middle you can talk naturally. If the first and last lines are tight, the video works."],
-  ["Cut test","After you film, ask: if I cut this sentence, does the video lose anything? If no, cut it. Point Sharpener trains exactly this."]
+ {e:"🧱",t:"Structure Frameworks",tag:"Say it clean",drill:"hotseat",secs:[
+  ["Hook, Story, Offer","Your reel sandwich. Hook: the most interesting fact in one line. Story: 2 to 4 short lines of what it is or what happened. Offer: exactly what to do next."],
+  ["Point first","Don't build up to your point. Start with it, then give the context. 'This is the heaviest chain I've made this year' beats 'So I've been working on a lot of stuff lately and...'"],
+  ["Rule of Three","Got too much to say? Dump every point, then ask: what three things does the viewer need? Group everything under those three. 'Three things make this chain different: it's solid, it's hand finished, and it's built here.'"],
+  ["ADD for questions","Answer first. One Detail or proof. Then Describe why it matters to them. 'Why so expensive?' → 'Because it's solid. It weighs 85 grams. That means it holds value instead of breaking in a year.'"],
+  ["Buy a second to think","Put on the spot? Say the question back: 'So you're asking if it's worth it over the one online?' It buys you a beat, and it shows you listened."],
+  ["Pitching anyone","Radio, collabs, a supplier: Position (what you want), Reason (the biggest one), Implication (what happens if they don't), Outcome (the decision you want today)."],
+  ["Before you film","Write only the first line and the last line. Talk the middle naturally. If the first and last lines are tight, the video works."]
  ]},
- {e:"💰",t:"Negotiating at the Counter",tag:"Hold your price",secs:[
-  ["What they say vs what they need","'Can you do it cheaper?' is what they say. What they actually need might be: fitting a budget, not looking dumb in front of their girl, getting it before a date. Ask: 'What are you trying to keep it around?' or 'When do you need it by?'"],
-  ["Anchor with a reason","Give the number with the reason attached. 'It's $3,200 because it's 60 grams of solid 14k and it's built by hand here.' A number with a reason holds. A naked number gets haggled."],
-  ["Trade, never just drop","If you move, get something back. 'I can do that if you put the deposit down today' or 'if you go 10k instead of 14k.' Dropping for free teaches them your price wasn't real."],
-  ["Know your walkaway","Before the conversation, know the lowest you'll take and what you'll offer instead (lighter weight, smaller size, payment plan). Then you never panic."],
-  ["Ask questions before the price","Most people jump to the number. Ask first: who's it for, what's the occasion, budget, timeline. The more they talk, the easier the close."],
-  ["Close clean","'Let's lock it in. Deposit today and I start the design this week.' Then stop talking. Silence after the ask is part of the ask."]
+ {e:"💰",t:"Negotiating at the Counter",tag:"Hold your price",drill:"priceprep",secs:[
+  ["Prep beats nerve","Most people walk into a price talk with only a hope. Know three things before the client is in front of you: your target price, your floor (below it, no deal), and what you can offer instead of a discount."],
+  ["What they say vs what they need","'Can you do it cheaper?' is the position. The need underneath could be: a budget, a date, impressing someone, honoring a memory. Ask: 'What are you trying to keep it around?' or 'When do you need it by?' Needs usually have more than one answer. Price only has one."],
+  ["Anchor with a reason","Say your number first, and attach the reason. 'It's $3,200 because it's 60 grams of solid 14k and it's built by hand here.' A number with a reason holds. A naked number gets haggled."],
+  ["Trade, never just give","Every move buys something back. 'I can do that number if you put the deposit down today.' 'I can hit your budget if we go 10k instead of 14k.' Dropping for free teaches people your price was never real."],
+  ["More than one issue","When price is the only thing on the table, it's a tug of war. Bring in the other levers: karat, weight, length, width, stones, timeline, deposit, payment plan, engraving, a free cleaning. Each one is something you can trade."],
+  ["Use a yardstick","Point at something neither of you controls: the gram weight on the scale, the karat stamp, today's gold price. The argument stops being about who's more stubborn."],
+  ["Lines that work","They ask your number first: 'What range did you have in mind?' They say final offer: 'Then let's talk about what isn't the price.' New demand at the end: 'I can do that, and it reopens the price. Which one matters more?' To close: 'Let's lock it in. Deposit today and I start this week.' Then stop talking."],
+  ["Don't win ugly","Squeezing a regular for an extra $100 and losing the relationship is the worst trade there is. Your clients come back and they bring people. Play for the next five sales, not this one."]
  ]},
- {e:"⚡",t:"First 3 Seconds",tag:"First impressions",secs:[
-  ["Start in the action","No intro, no 'hey guys'. Open on the gold, the flame, the reveal, or the craziest fact."],
-  ["Face lit, eyes in the lens","People decide if they trust you before you say anything. Light on your face, eyes on the lens, chin slightly down."],
-  ["Energy one notch up","The camera eats about 20% of your energy. Talk like you're excited to show a friend, not like you're reading."],
-  ["Show the piece still","Hold it close and still for 2 seconds. Movement blurs gold. Stillness makes it look expensive."],
-  ["Walk ins too","First 3 seconds at the counter: look up, smile, say something real. 'What's good, what we making today?' beats 'Can I help you?'"]
+ {e:"⚡",t:"First Impressions",tag:"Camera and counter",drill:"intro",secs:[
+  ["People decide before you talk","Studies on first impressions show people judge you from a few seconds of face, body and tone. On camera that's the first frame. At the counter it's the moment they walk in."],
+  ["The 5-second reset","Before you hit record or greet someone: hands visible, shoulders dropped, jaw loose, slight smile, eyes on the lens or the person. Run it every single time."],
+  ["Your one line","Don't stop at 'I'm a jeweler.' Use one of these: 'I help ___ get ___.' 'The interesting part of my work is ___.' 'I make ___ for ___.' Pick the version that makes people ask a follow-up."],
+  ["Know the next 3 questions","After your one line, people will ask: how long have you been doing it, how much is a chain, can you make X. Have a short, clean answer ready for each."],
+  ["Remember them","Say their name back once. Lock one detail ('Marcus, daughter's quince in 4 weeks'). Write it in the client notes. Next time they come in, use it. That's what makes people feel like VIPs."],
+  ["Start in the action","For reels: no intro, no 'hey guys'. Open on the gold, the flame, the reveal, or the craziest fact. Hold the piece still for 2 seconds; movement blurs gold."]
  ]},
- {e:"🤝",t:"Counter Small Talk",tag:"Make them feel heard",secs:[
-  ["Pull a thread","When someone tells you something, grab the specific detail and ask about it. 'My grandpa left me this ring' → 'What was he like?' Now you know what the piece means, and that's what you sell."],
-  ["Reflect before you pitch","Say back what they feel. 'Sounds like this one's really important to you.' People buy from who understands them."],
-  ["Share a little back","If it starts to feel like an interview, share a quick story of yours, then hand it back with a question."],
-  ["Close the convo smooth","'Let me take a picture of that so I can sketch something for you. What's your number?' Every chat ends with a next step."]
+ {e:"🤝",t:"Counter Small Talk",tag:"Make them feel heard",drill:"counter",secs:[
+  ["Use what's around you","You don't need a clever line. Use what's there: the weather, the piece they're wearing, the song playing, a reel they saw. 'That ring is clean, where'd you get it?'"],
+  ["Specific beats broad","'How are you?' gets 'good.' Try 'How's your week going?' 'What brought you in today?' 'You mentioned your daughter's quince, how's the planning?'"],
+  ["Pick one detail","When they answer, don't jump to a new topic. Grab one detail and ask about it. 'My grandpa left me this ring' → 'What was he like?' Now you know what the piece means, and that's what you're really selling."],
+  ["Open questions","Turn yes/no into stories. 'Do you like gold?' → 'What got you into gold?' 'Was it a gift?' → 'Who gave it to you?'"],
+  ["Add yourself, once","If you're only asking questions it feels like an interrogation. Add one short line about you ('Same, my pops wore one like that'), then hand it back."],
+  ["Read the room","Long answers, new details, stories and opinions mean stay on the topic. Short answers mean switch once. Still short? Let them browse."],
+  ["Close with a next step","'Let me take a picture of that so I can sketch something. What's your number?' Every good chat ends with a next step."]
  ]}
 ];
-const DAILY = ["analyzer","hook","close","analyzer","counter","sharpen","review"]; // Sun..Sat
+const DAILY = ["analyzer","voice","close","hotseat","counter","sharpen","review"]; // Sun..Sat
 
 /* ===================== STATE + STORAGE ===================== */
 const S = {tab:"home",sessions:[],known:{},sample:null,dict:null,db:null,userCol:null,dictTarget:null};
@@ -395,7 +423,7 @@ function go(tab){
   window.scrollTo(0,0);render();
 }
 function render(){({home:vHome,drills:vDrills,review:vReview,cards:vCards,progress:vProgress}[S.tab]||vHome)()}
-function startDrill(id){window.scrollTo(0,0);({analyzer:()=>dAnalyzer(),hook:dHook,sharpen:dSharpen,close:dClose,thread:dThread,speak:dSpeak,counter:dCounter,intro:dIntro,rebuild:dRebuild,review:()=>go("review")}[id])()}
+function startDrill(id){window.scrollTo(0,0);({analyzer:()=>dAnalyzer(),hook:dHook,sharpen:dSharpen,close:dClose,thread:dThread,speak:dSpeak,counter:dCounter,voice:dVoice,hotseat:dHotSeat,priceprep:dPricePrep,intro:dIntro,rebuild:dRebuild,review:()=>go("review")}[id])()}
 
 /* ===================== DRILL: COUNTER TALK ===================== */
 function dCounter(c){
@@ -417,7 +445,7 @@ function dCounter(c){
     loading("Reading the room...");
     let fb;
     try{
-      fb=await ai(`DRILL: Counter Talk (small talk and making people feel heard at the store counter, also over text). Situation: ${c.s} They said: "${c.q}". Goal: ${c.goal}\nDIEGO REPLIED: "${v}"\nJudge warmth, whether he reflected what they feel or pulled a thread, confidence, and whether it moves toward a next step without being pushy. Use sub keys exactly: "Warmth","Heard","Confidence","Next Step". Give 1-2 'change' and 1 'worked'. 'rewrite' = the ideal reply in his voice, max 2 sentences.`,FB_SHAPE.replace(`"Hook":0-100,"Pace":0-100,"Fillers":0-100,"Clarity":0-100,"Confidence":0-100,"CTA":0-100`,`"Warmth":0-100,"Heard":0-100,"Confidence":0-100,"Next Step":0-100`),{modelTier:"quick"});
+      fb=await ai(`DRILL: Counter Talk (small talk and making people feel heard at the store counter, also over text). Situation: ${c.s} They said: "${c.q}". Goal: ${c.goal}\nDIEGO REPLIED: "${v}"\nJudge warmth, whether he reflected what they feel or picked one specific detail to ask about (open question, not yes/no), whether he added a little of himself without taking over, confidence, and whether it moves toward a next step without being pushy. Use sub keys exactly: "Warmth","Heard","Confidence","Next Step". Give 1-2 'change' and 1 'worked'. 'rewrite' = the ideal reply in his voice, max 2 sentences.`,FB_SHAPE.replace(`"Hook":0-100,"Pace":0-100,"Fillers":0-100,"Clarity":0-100,"Confidence":0-100,"CTA":0-100`,`"Warmth":0-100,"Heard":0-100,"Confidence":0-100,"Next Step":0-100`),{modelTier:"quick"});
       if(!fb||typeof fb.score!=="number")throw 0;
     }catch(e){
       const low=v.toLowerCase(),q=/\?/.test(v),warm=/(what's good|welcome|appreciate|glad|love that|for real|thank)/.test(low),heard=/(sounds like|i hear|i get it|understand|that means|must be)/.test(low),next=/(let me|come|pull up|show you|number|text|deposit|today|this week)/.test(low);
@@ -434,6 +462,110 @@ function dCounter(c){
   };
 }
 
+
+/* ===================== DRILL: VOICE WARM-UP ===================== */
+const PUNCH=["This chain is fourteen karat solid gold","I built this grill by hand right here in Hartford","Three generations at the bench, and I'm the third","Most chains are hollow. Ours aren't","DM me GOLD and I'll price yours today"];
+function dVoice(){
+  const line=pick(PUNCH),w=line.split(" ");
+  const steps=[
+   {t:"Loosen up",s:30,d:"Yawn wide. Finish with a long hummm. Let your jaw hang and wiggle it side to side while you hum."},
+   {t:"Belly breath",s:30,d:"Hand on your stomach. Breathe in so your hand moves out, not your shoulders up. 4 slow breaths."},
+   {t:"Count on one breath",s:30,d:"Big breath, then count out loud 1 to 10, steady, no strain. If that's easy, go to 15."},
+   {t:"Open your mouth",s:30,d:"Say slowly and exaggerated: nah, nay, nee, no, noo. Then: hang, harm, lane, main, loom."},
+   {t:"Drop your pitch",s:30,d:"Say 'mm-hmm' like you agree with someone. That's your natural low. Now say 'What's good, I'm Diego' starting from that note."},
+   {t:"Punch words",s:60,d:`Say this line ${w.length>6?"4":"3"} times. Each time hit a different word louder and slower:\n“${line}”`,punch:true},
+   {t:"Tongue twister",s:30,d:"Three times, getting faster, every sound finished:\n“Big black bug bleeds blue blood.” Then: “Gold grills glow, get yours, go.”"},
+   {t:"Land it",s:30,d:"Say your hook for today's video. End the sentence going DOWN, like a fact, not up like a question."}
+  ];
+  let i=0,left=0,T=null;
+  function draw(){
+    const s=steps[i];left=s.s;
+    app.innerHTML=`${topBar("Voice Warm-up","Step "+(i+1)+" of "+steps.length)}
+    <div class="prog">${steps.map((x,j)=>`<i class="${j<=i?"on":""}"></i>`).join("")}</div>
+    <h1 class="mt24">${esc(s.t)}</h1>
+    <div class="card mt16"><p style="font-size:18px;line-height:1.5;white-space:pre-line">${esc(s.d)}</p>
+    ${s.punch?`<div class="row mt16" style="flex-wrap:wrap;gap:6px">${w.map(x=>`<span class="chip" data-pw>${esc(x)}</span>`).join("")}</div><p class="tiny dim mt8">Tap a word to mark the one you're hitting</p>`:""}</div>
+    <div class="timer mt24" id="vt">${fmt(left)}</div>
+    <div class="row mt16"><button class="btn dark" id="sk" style="flex:1">Skip</button><button class="btn primary" id="nx" style="flex:2">${i<steps.length-1?"Next":"Done"}</button></div>
+    <p class="tiny dim center mt16">Stop if your throat feels scratchy.</p>`;
+    bindBack(()=>{clearInterval(T);go(S.tab)});
+    app.querySelectorAll("[data-pw]").forEach(c=>c.onclick=()=>{app.querySelectorAll("[data-pw]").forEach(x=>x.classList.remove("on"));c.classList.add("on")});
+    clearInterval(T);T=setInterval(()=>{left--;const v=$("#vt");if(!v){clearInterval(T);return}v.textContent=fmt(Math.max(0,left));v.className="timer "+(left<=0?"live":"");if(left<=0)clearInterval(T)},1000);
+    const next=()=>{clearInterval(T);if(i<steps.length-1){i++;draw()}else finish()};
+    $("#nx").onclick=next;$("#sk").onclick=next;
+  }
+  async function finish(){
+    await saveSession({ts:Date.now(),drill:"voice",title:"Voice Warm-up",score:0,sub:{},text:"",noscore:true});
+    app.innerHTML=`${topBar("Voice Warm-up","Done")}<div class="center mt24"><div class="ico" style="font-size:72px">🔥</div><h1 class="mt16">Voice is warm</h1><p class="mute mt8">Film now while it's loose. Best time is right after this.</p></div>
+    <button class="btn lime mt24" id="an">🎙️ Run the Speech Analyzer</button><button class="btn dark mt12" id="hk">🪝 Do a Hook rep</button>`;
+    bindBack();$("#an").onclick=()=>dAnalyzer();$("#hk").onclick=()=>dHook();
+  }
+  draw();
+}
+
+/* ===================== DRILL: HOT SEAT (ADD) ===================== */
+const HOTSEAT=[
+ {who:"IG comment",q:"Why would I pay you when I can get a chain on Amazon for $80?"},
+ {who:"IG comment",q:"Bro that's not real gold 😂"},
+ {who:"Client at the counter",q:"Is gold actually a good investment or is that just something jewelers say?"},
+ {who:"Client at the counter",q:"Why does custom take so long? The other place said one week."},
+ {who:"SEED podcast guest",q:"What's the hardest lesson the bench ever taught you?"},
+ {who:"Radio host",q:"Why should people in Hartford come to you instead of the mall?"},
+ {who:"DM",q:"Do you guys do moissanite? It's cheaper."},
+ {who:"Client",q:"Can you just melt my old gold and make it into a new chain? How does that work?"},
+ {who:"IG comment",q:"How much for a grill? Just give me a price."},
+ {who:"Podcast",q:"How did you go from rapping in high school to running a jewelry store?"}
+];
+function dHotSeat(c){
+  c=c||pick(HOTSEAT);
+  const o={label:"Hot Seat",title:c.who,prompt:`${c.who}: “${c.q}”`,limit:30,tag:"ADD · 30 SECONDS",
+    hint:"Answer first. One detail or proof. Then why it matters to THEM. Tough one? Say the question back first.",
+    onSwitch:()=>dHotSeat(pick(HOTSEAT.filter(x=>x!==c))),
+    onDone:(text,secs)=>gradeSpeech({label:"Hot Seat",title:c.who,drill:"hotseat",text,secs,task:`Answer this ${c.who} on camera using ADD (Answer first, one Detail/proof, Describe relevance to them): "${c.q}". Score whether the answer came first, whether there was real proof (weight, karat, process, years, a story), and whether he made it about them. Calm and confident, never defensive. If it's about moissanite, Pereira Jewelry doesn't sell it.`,kind:"speak",again:()=>dHotSeat(c)})};
+  speakScreen(o);
+}
+
+/* ===================== DRILL: PRICE PREP ===================== */
+function dPricePrep(){
+  const F=[
+   {k:"piece",q:"What's the piece?",ph:"8mm 14k Cuban, 24 inch, for Marcus"},
+   {k:"target",q:"Your target price",ph:"$4,800"},
+   {k:"floor",q:"Your floor. Below this, no deal",ph:"$4,300"},
+   {k:"need",q:"What do you think they really need?",ph:"Wants it before his birthday, budget is tight, wants to flex for his crew"},
+   {k:"trades",q:"What can you trade instead of dropping price?",ph:"10k instead of 14k, 22 inch, payment plan, free cleaning, faster timeline"},
+   {k:"proof",q:"Your yardstick / proof",ph:"Weighs 85g on the scale, stamped 14k, gold is $X/g today"}
+  ];
+  app.innerHTML=`${topBar("Price Prep","Before a big sale")}
+  <p class="mute">Two minutes before the client walks in. Fill it, and your coach builds your game plan and exact lines.</p>
+  <div class="col mt16">${F.map(f=>`<div><div class="tiny dim">${esc(f.q)}</div><input type="text" class="mt8" id="pp_${f.k}" placeholder="${esc(f.ph)}"></div>`).join("")}</div>
+  <button class="btn primary mt24" id="go">Build my game plan</button>`;
+  bindBack();
+  $("#go").onclick=async()=>{
+    const v={};F.forEach(f=>v[f.k]=$("#pp_"+f.k).value.trim());
+    if(!v.piece||!v.target){toast("Fill at least the piece and target");return}
+    loading("Building your game plan...");
+    let r;
+    try{
+      r=await ai(`TASK: Price prep for a custom jewelry sale at Pereira Jewelry.\nPIECE: ${v.piece}\nTARGET: ${v.target}\nFLOOR: ${v.floor||"not set"}\nWHAT THEY MAY NEED: ${v.need||"unknown"}\nTRADES AVAILABLE: ${v.trades||"none listed"}\nPROOF/YARDSTICK: ${v.proof||"none listed"}\nBuild a tight game plan in his voice. Every line short and natural, said out loud at a counter.`,`{"questions":["3 questions to ask before saying any price"],"anchor":"how to say the price with the reason attached","trades":[{"if":"what they push on","say":"the trade line"}],"close":"the closing line","warning":"one thing not to do with this client","silence":"reminder line"}`);
+      if(!r||!r.anchor)throw 0;
+    }catch(e){
+      r={questions:["Who's it for?","What's the occasion, and when do you need it?","What are you trying to keep it around?"],anchor:`It's ${v.target}, because ${v.proof||"it's solid and built by hand right here"}.`,
+        trades:(v.trades||"deposit today").split(",").slice(0,3).map(t=>({if:"They ask for a lower price",say:`I can get closer to your number if we go with ${t.trim()}.`})),
+        close:"Let's lock it in. Deposit today and I start the design this week.",warning:`Don't go under ${v.floor||"your floor"}. If they won't move, offer a trade or let them think.`,silence:"After you say the number, stop talking."};
+    }
+    await saveSession({ts:Date.now(),drill:"priceprep",title:"Price Prep: "+v.piece,score:0,sub:{},text:r.anchor,noscore:true});
+    app.innerHTML=`${topBar("Price Prep",v.piece)}
+    <div class="grid2"><div class="card"><div class="tiny dim">Target</div><div class="display gold" style="font-size:30px;margin-top:6px">${esc(v.target)}</div></div><div class="card"><div class="tiny dim">Floor</div><div class="display" style="font-size:30px;margin-top:6px;color:var(--red)">${esc(v.floor||"--")}</div></div></div>
+    <div class="card mt16"><div class="tiny gold">1. Ask first</div>${(r.questions||[]).map(q=>`<p class="mt8">• ${esc(q)}</p>`).join("")}</div>
+    <div class="card gold mt16"><div class="tiny gold">2. Say the price with the reason</div><p class="mt8" style="font-size:18px;font-weight:700">${esc(r.anchor)}</p><p class="small lime mt8">${esc(r.silence||"Then stop talking.")}</p></div>
+    <div class="card mt16"><div class="tiny gold">3. If they push</div>${(r.trades||[]).map(t=>`<div class="mt12"><div class="small mute">${esc(t.if)}</div><p style="font-weight:700">“${esc(t.say)}”</p></div>`).join("")}</div>
+    <div class="card mt16"><div class="tiny lime">4. Close</div><p class="mt8" style="font-size:18px;font-weight:700">${esc(r.close)}</p></div>
+    ${r.warning?`<div class="fb bad mt16"><b>Watch out</b><p class="mt8">${esc(r.warning)}</p></div>`:""}
+    <button class="btn lime mt24" id="rp">💰 Roleplay it now</button><button class="btn dark mt12" id="h">Done</button>`;
+    bindBack();$("#h").onclick=()=>go("home");$("#rp").onclick=()=>dClose();
+  };
+}
+
 /* ===================== GUIDES ===================== */
 function guide(i){
   const g=GUIDES[i];
@@ -442,7 +574,7 @@ function guide(i){
   <div class="col mt24">${g.secs.map(([h,b],j)=>`<div class="card"><div class="row" style="align-items:flex-start;gap:12px"><span class="display gold" style="font-size:26px;width:26px">${j+1}</span><div><b style="font-size:17px">${esc(h)}</b><p class="mute mt8">${esc(b)}</p></div></div></div>`).join("")}</div>
   <button class="btn primary mt24" id="pr">Practice this now</button>`;
   bindBack(()=>go("cards"));
-  $("#pr").onclick=()=>startDrill(["speak","sharpen","close","hook","counter"][i]||"hook");
+  $("#pr").onclick=()=>startDrill(g.drill||"hook");
 }
 
 /* ===================== HOME ===================== */
@@ -473,7 +605,7 @@ function vHome(){
   </div>
   <div class="tiny dim mt24">Quick hits</div>
   <div class="grid2 mt12">
-    ${["analyzer","hook","close","review"].map(id=>{const d=DRILLS.find(x=>x.id===id);return `<button class="tile" data-go="${id}"><div class="ico">${d.e}</div><div style="font-weight:700;margin-top:10px">${d.t}</div><div class="small mute mt8">${d.d}</div></button>`}).join("")}
+    ${["voice","analyzer","hotseat","close"].map(id=>{const d=DRILLS.find(x=>x.id===id);return `<button class="tile" data-go="${id}"><div class="ico">${d.e}</div><div style="font-weight:700;margin-top:10px">${d.t}</div><div class="small mute mt8">${d.d}</div></button>`}).join("")}
   </div>
   <div class="hint mt24"><span>🎙️</span><div>Practice works best in your 6 to 7pm learning block. Prop the phone at eye level, then tap the <span class="kbd">🎤</span> on your keyboard and talk like you're filming.</div></div>
   <p class="tiny dim center mt16 ${S.sample?"hidden":""}" data-aibadge-off>AI coach connects when this opens inside Claude</p>`;
@@ -652,7 +784,7 @@ async function chat(c){
     const mine=log.filter(m=>m.who==="me").map(m=>m.text).join(" ");
     let fb;
     try{
-      fb=await ai(`DRILL: Close the Sale roleplay. Client: ${c.name}, ${c.role}. Scenario: ${c.setup}. Goal: ${c.goal}\nTRANSCRIPT:\n${log.map(m=>(m.who==="me"?"DIEGO: ":c.name.toUpperCase()+": ")+m.text).join("\n")}\n\nGrade Diego as a closer. Use sub keys exactly: "Confidence","Value","Objections","Questions","Close","Clarity". 'change' quotes his weak lines with the line a top jewelry closer would say instead. 'rewrite' = his best possible final answer to close the deal.`,FB_SHAPE.replace(`"Hook":0-100,"Pace":0-100,"Fillers":0-100,"Clarity":0-100,"Confidence":0-100,"CTA":0-100`,`"Confidence":0-100,"Value":0-100,"Objections":0-100,"Questions":0-100,"Close":0-100,"Clarity":0-100`));
+      fb=await ai(`DRILL: Close the Sale roleplay. Client: ${c.name}, ${c.role}. Scenario: ${c.setup}. Goal: ${c.goal}\nTRANSCRIPT:\n${log.map(m=>(m.who==="me"?"DIEGO: ":c.name.toUpperCase()+": ")+m.text).join("\n")}\n\nGrade Diego as a closer. Reward: asking questions before the price, finding the need behind the objection, anchoring the price with a reason, trading instead of discounting, using proof like gram weight or the karat stamp, staying quiet after the number, a clear ask. Penalize free discounts, defensiveness, and filling silence. Use sub keys exactly: "Confidence","Value","Objections","Questions","Close","Clarity". 'change' quotes his weak lines with the line a top jewelry closer would say instead. 'rewrite' = his best possible final answer to close the deal.`,FB_SHAPE.replace(`"Hook":0-100,"Pace":0-100,"Fillers":0-100,"Clarity":0-100,"Confidence":0-100,"CTA":0-100`,`"Confidence":0-100,"Value":0-100,"Objections":0-100,"Questions":0-100,"Close":0-100,"Clarity":0-100`));
       if(!fb||typeof fb.score!=="number")throw 0;
     }catch(e){
       const f=countFillers(mine),q=(mine.match(/\?/g)||[]).length,low=mine.toLowerCase();
@@ -715,7 +847,7 @@ function dThread(){
 /* ===================== DRILL: INTRO BUILDER ===================== */
 function dIntro(){
   const Q=[
-   {q:"What do you make, in your own words?",ph:"Custom gold chains, grillz, nameplates..."},
+   {q:"Finish one: 'I help ___ get ___.' or 'The interesting part of my work is ___.'",ph:"I help people turn old gold into the piece they always wanted..."},
    {q:"Who is it for? Describe your best client.",ph:"People in the culture who want..."},
    {q:"What's your proof? A number, a story, a legacy.",ph:"Three generations, 20 years, ..."}
   ];
