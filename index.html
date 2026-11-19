@@ -114,8 +114,8 @@ video{width:100%;border-radius:18px;background:#000;max-height:60vh}
 <div id="app"></div>
 <nav class="nav"><div class="in">
   <button data-tab="home" class="on"><span>🏠</span>TODAY</button>
+  <button data-tab="journey"><span>🧭</span>JOURNEY</button>
   <button data-tab="drills"><span>🎯</span>DRILLS</button>
-  <button data-tab="review"><span>🎬</span>REVIEW</button>
   <button data-tab="cards"><span>📚</span>LEARN</button>
   <button data-tab="progress"><span>📈</span>PROGRESS</button>
 </div></nav>
@@ -229,6 +229,9 @@ const FILLERS = ["um","uh","uhh","umm","er","ah","like","you know","basically","
 const WEAK_OPEN = ["hey guys","what's up guys","whats up guys","so ","um","uh","today i'm gonna","today im gonna","in this video","hi everybody","what is up"];
 const CTA_WORDS = ["dm","link","pull up","come through","comment","call","book","visit","order","shop","follow","text","tap","store","bio"];
 const DRILLS = [
+ {id:"organizer",e:"🧶",t:"Thoughts Organizer",d:"Brain dump in, clean script out"},
+ {id:"names",e:"📛",t:"Name Trainer",d:"Never forget a client name"},
+ {id:"persona",e:"🎭",t:"Persona Lab",d:"Find your style, then switch it"},
  {id:"voice",e:"🔥",t:"Voice Warm-up",d:"5 minutes before you film. Relax, breathe, punch words"},
  {id:"hotseat",e:"🪑",t:"Hot Seat",d:"Real comment or client question. Answer with ADD"},
  {id:"priceprep",e:"🧮",t:"Price Prep",d:"Target, floor, trades and lines before a big sale"},
@@ -422,8 +425,8 @@ function go(tab){
   try{if(location.hash.slice(1)!==tab)history.replaceState(null,"","#"+tab)}catch(e){}
   window.scrollTo(0,0);render();
 }
-function render(){({home:vHome,drills:vDrills,review:vReview,cards:vCards,progress:vProgress}[S.tab]||vHome)()}
-function startDrill(id){window.scrollTo(0,0);({analyzer:()=>dAnalyzer(),hook:dHook,sharpen:dSharpen,close:dClose,thread:dThread,speak:dSpeak,counter:dCounter,voice:dVoice,hotseat:dHotSeat,priceprep:dPricePrep,intro:dIntro,rebuild:dRebuild,review:()=>go("review")}[id])()}
+function render(){({journey:vJourney,home:vHome,drills:vDrills,review:vReview,cards:vCards,progress:vProgress}[S.tab]||vHome)()}
+function startDrill(id){window.scrollTo(0,0);({analyzer:()=>dAnalyzer(),hook:dHook,sharpen:dSharpen,close:dClose,thread:dThread,speak:dSpeak,counter:dCounter,organizer:dOrganizer,names:dNames,persona:dPersona,voice:dVoice,hotseat:dHotSeat,priceprep:dPricePrep,intro:dIntro,rebuild:dRebuild,review:()=>go("review")}[id])()}
 
 /* ===================== DRILL: COUNTER TALK ===================== */
 function dCounter(c){
@@ -564,6 +567,169 @@ function dPricePrep(){
     <button class="btn lime mt24" id="rp">💰 Roleplay it now</button><button class="btn dark mt12" id="h">Done</button>`;
     bindBack();$("#h").onclick=()=>go("home");$("#rp").onclick=()=>dClose();
   };
+}
+
+
+/* ===================== JOURNEY ===================== */
+const JOURNEY=[
+ {n:"Module 1",t:"Never Lose Your Words",d:"Say what you mean, in order, every time.",steps:[
+  {id:"m1a",t:"Point First",c:[["The problem","You know what you want to say, but it comes out in the wrong order: context first, story in the middle, the point at the end. By then the viewer is gone."],["The fix","Say the conclusion first, then back it up. 'This is the heaviest chain I made this year' comes before how you made it."],["Test it","If someone only heard your first sentence, would they get the point? If not, move the point up."]],p:"sharpen"},
+  {id:"m1b",t:"Organize Your Thoughts",c:[["Dump, then group","Before a video or a big conversation, write every point down without organizing. Then ask: what 3 things does the listener need? Group everything under those 3. Anything that doesn't fit, cut."],["Name the parts","Use clear labels in your head: what it is, why it matters, what to do. Vague labels like 'stuff about the chain' make vague talking."],["Open with the map","'Three things make this chain different...' tells people what's coming. They relax and follow."]],p:"organizer"},
+  {id:"m1c",t:"Put on the Spot",c:[["Buy a second","Say the question back: 'So you're asking if it's worth it over the one online?' You get a beat to think and they feel heard."],["ADD","Answer first. One Detail or proof. Then Describe why it matters to them."],["Hostile question","Acknowledge the concern, not the attitude: 'I hear you're worried it's not real.' Then prove it. Never defend first."]],p:"hotseat"}
+ ]},
+ {n:"Module 2",t:"The Confidence Code",d:"Look and sound like the jeweler people trust.",steps:[
+  {id:"m2a",t:"The First 5 Seconds",c:[["People decide fast","Research on first impressions shows people judge you from a few seconds of face, body and tone, before they process words. On camera that's your first frame."],["5-second reset","Hands visible. Shoulders down. Jaw loose. Slight smile. Eyes on the lens or the person. Every time."],["Start in the action","No 'hey guys'. Open on the flame, the gold, the reveal or the craziest fact."]],p:"hook"},
+  {id:"m2b",t:"Your One Line",c:[["A title is forgettable","'I'm a jeweler' ends the conversation. Give people something to ask about."],["Formulas","'I help ___ get ___.' 'I make ___ for ___.' 'The interesting part of my work is ___.'"],["Know the follow-ups","After your line people ask: how long, how much, can you make X. Have a clean short answer for each."]],p:"intro"},
+  {id:"m2c",t:"Carry Yourself Like the Owner",c:[["Stillness is status","Nervous people fidget, sway and touch their face. Confident people move less and slower. Plant your feet."],["Gestures with purpose","Make the gesture, finish the point, return your hands to rest. No gestures that trail off mid sentence."],["Own the pause","After a big line, hold eye contact for a beat. Silence reads as confidence on camera."]],p:"cards_body"}
+ ]},
+ {n:"Module 3",t:"The Articulation Effect",d:"A voice people stop scrolling for.",steps:[
+  {id:"m3a",t:"Relax the Instrument",c:[["Tension kills tone","A tight throat makes your voice thin and rushed. Yawn, hum, loosen the jaw before you film."],["Breathe low","If your shoulders rise when you breathe in, you're breathing shallow. Breathe into your stomach."],["Short reps","5 minutes of warm-up beats a long session. Stop if it gets scratchy."]],p:"voice"},
+  {id:"m3b",t:"The Magnetic Voice",c:[["Lower, not fake deep","Nervous voices go high. Bring your everyday pitch down a little at a time."],["Punch one word","Hit the one word that sells per sentence: SOLID, FOURTEEN karat, BY HAND."],["Land it","End statements going down. Upward endings sound like asking permission."]],p:"analyzer"},
+  {id:"m3c",t:"Pace and Clarity",c:[["The zone","Around 120 to 160 words a minute for talking; reels can run faster but slow down on prices, weights and names."],["Finish every word","Open your mouth more than feels normal. 'Gonna' and swallowed endings read lazy and break captions."],["Pause, don't fill","When 'um' or 'like' is coming, close your mouth for half a second instead."]],p:"analyzer"}
+ ]},
+ {n:"Module 4",t:"Own the Room",d:"Walk-ins, regulars, events. Make them feel like VIPs.",steps:[
+  {id:"m4a",t:"Small Talk That Sells",c:[["Use what's around","The piece they're wearing, the weather, a reel they saw. No clever line needed."],["Specific beats broad","'How are you?' gets 'good.' 'What brought you in today?' gets a story."],["Add yourself, once","One short line about you, then hand it back. Otherwise it feels like an interrogation."]],p:"counter"},
+  {id:"m4b",t:"Pull the Thread",c:[["One detail","They mention grandpa's ring. Ask about grandpa, not the ring. Now you know what the piece means."],["Open questions","'Was it a gift?' becomes 'Who gave it to you?'"],["Read interest","Long answers and stories mean stay. Short answers mean switch topic once."]],p:"thread"},
+  {id:"m4c",t:"Remember Every Name",c:[["Say it back","'Marcus, good to meet you.' Saying it once locks it in."],["Hook a detail","Tie the name to one detail: Tasha, nameplate, daughter's quince."],["Use it next time","Walking up with 'Tasha, how was the quince?' is what turns a buyer into a regular."]],p:"names"}
+ ]},
+ {n:"Module 5",t:"Close the Deal",d:"Hold your price and still make them happy.",steps:[
+  {id:"m5a",t:"Prep Beats Nerve",c:[["Three numbers","Know your target, your floor, and what you offer instead of a discount, before they walk in."],["List every lever","Karat, weight, length, timeline, deposit, payment plan, cleaning. Each one is something to trade."],["Bring a yardstick","Gram weight on the scale, the karat stamp, today's gold price. Point at it instead of arguing."]],p:"priceprep"},
+  {id:"m5b",t:"Need Behind the Ask",c:[["Position vs need","'Can you do it cheaper?' is the position. The need might be a budget, a date, impressing someone."],["Ask why","'What are you trying to keep it around?' 'When do you need it by?'"],["Solve the need","Hit the date or the budget with a lighter build, and the price fight disappears."]],p:"close"},
+  {id:"m5c",t:"Anchor, Trade, Shut Up",c:[["Anchor with a reason","'It's $3,200 because it's 60 grams of solid 14k built by hand.'"],["Trade, don't give","'I can do that number if you put the deposit down today.'"],["Silence","After the number, stop talking. The quiet feels longer to them than to you."]],p:"close"}
+ ]},
+ {n:"Module 6",t:"Camera Mastery",d:"Reels, podcast, interviews.",steps:[
+  {id:"m6a",t:"Hook, Story, Offer",c:[["Hook","The most interesting fact in one line, inside 2 seconds."],["Story","2 to 4 short lines. What it is, what happened."],["Offer","Exactly what to do next. 'DM me GOLD.'"]],p:"speak"},
+  {id:"m6b",t:"Energy Control",c:[["The camera eats energy","Go one notch above how you'd talk to a friend. Not yelling, just awake."],["Vary it","Fast on the story, slow on the facts, quiet for the secret. One-note sounds like reading."],["Faces sell","Let your face react to the piece. If you don't look impressed, they won't be."]],p:"review"},
+  {id:"m6c",t:"Interviews and Podcast",c:[["Answer, then story","Give the short answer, then one story that proves it."],["Know your 3 stories","Your first sale in high school, the craziest custom order, three generations at the bench. Rehearse them."],["Hand it back","On SEED, end your answer with a question that keeps the guest talking."]],p:"hotseat"}
+ ]},
+ {n:"Bonus",t:"Your Speaking Persona",d:"Pick your natural style, then learn to switch.",steps:[
+  {id:"b1",t:"Find Your Style",c:[["Four styles","The Analyst (facts and proof), the Storyteller (moments and emotion), the Motivator (energy and belief), the Teacher (clear steps)."],["Everyone has a default","Most people use one style everywhere. That works until the room needs a different one."],["The skill is switching","Price question? Analyst. Client's late father pendant? Storyteller. Reel hype? Motivator. 'How do you make a grill?' Teacher."]],p:"persona"}
+ ]}
+];
+const PRACTICE={organizer:{e:"🧶",t:"Thoughts Organizer"},names:{e:"📛",t:"Name Trainer"},persona:{e:"🎭",t:"Persona Lab"},cards_body:{e:"🧍",t:"Body Language Cards"}};
+function practiceInfo(id){return PRACTICE[id]||DRILLS.find(d=>d.id===id)||{e:"•",t:id}}
+function runPractice(id){window.scrollTo(0,0);({organizer:dOrganizer,names:dNames,persona:dPersona,cards_body:()=>deck("b")}[id]||(()=>startDrill(id)))()}
+function vJourney(){
+  const all=JOURNEY.flatMap(m=>m.steps),done=all.filter(s=>S.known["j_"+s.id]).length;
+  app.innerHTML=`<div class="row between"><h1>Journey</h1><div class="center"><div class="display lime" style="font-size:32px">${done}/${all.length}</div><div class="tiny dim">lessons</div></div></div>
+  <div class="bar mt12"><i style="width:${done/all.length*100}%"></i></div>
+  ${JOURNEY.map(m=>`<div class="tiny gold mt24">${esc(m.n)}</div><h2 class="mt8">${esc(m.t)}</h2><p class="small mute mt8">${esc(m.d)}</p>
+   <div class="col mt12" style="gap:10px">${m.steps.map(s=>{const ok=S.known["j_"+s.id],p=practiceInfo(s.p);return `<button class="tile row" style="gap:12px" data-ls="${s.id}"><div style="width:42px;height:42px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;${ok?"background:var(--gold);color:#140f05":"border:2px solid var(--line);color:var(--dim)"}">${ok?"✓":"▶"}</div><div style="flex:1"><div class="tiny dim">Lesson</div><div style="font-weight:700">${esc(s.t)}</div><div class="small mute mt8">${p.e} Practice: ${esc(p.t)}</div></div></button>`}).join("")}</div>`).join("")}`;
+  app.querySelectorAll("[data-ls]").forEach(b=>b.onclick=()=>lesson(b.dataset.ls));
+}
+function lesson(id){
+  const m=JOURNEY.find(x=>x.steps.some(s=>s.id===id)),s=m.steps.find(x=>x.id===id);let i=0;
+  window.scrollTo(0,0);
+  function draw(){
+    const last=i===s.c.length-1,p=practiceInfo(s.p);
+    app.innerHTML=`${topBar(m.n,s.t)}<div class="prog">${s.c.map((x,j)=>`<i class="${j<=i?"on":""}"></i>`).join("")}</div>
+    <div class="card gold mt24" style="min-height:300px"><div class="tiny gold">${i+1} / ${s.c.length}</div><h2 class="mt12">${esc(s.c[i][0])}</h2><p class="mt16" style="font-size:19px;line-height:1.55">${esc(s.c[i][1])}</p></div>
+    <div class="row mt16">${i?'<button class="btn dark" id="pv" style="flex:1">Back</button>':""}<button class="btn primary" id="nx" style="flex:2">${last?`${p.e} Practice: ${esc(p.t)}`:"Next"}</button></div>
+    ${last?'<button class="btn ghost mt12" id="dn">Mark done, skip practice</button>':""}`;
+    bindBack(()=>go("journey"));
+    const mark=()=>{S.known["j_"+s.id]=true;saveKnown()};
+    if(i)$("#pv").onclick=()=>{i--;draw()};
+    $("#nx").onclick=()=>{if(!last){i++;draw()}else{mark();runPractice(s.p)}};
+    if(last)$("#dn").onclick=()=>{mark();go("journey")};
+  }
+  draw();
+}
+
+/* ===================== THOUGHTS ORGANIZER ===================== */
+function dOrganizer(){
+  app.innerHTML=`${topBar("Thoughts Organizer","Brain dump → clean script")}
+  <div class="center"><div class="ico" style="font-size:56px">🧶</div><h2 class="mt12">Dump everything</h2><p class="mute mt8">What's the video, sale or talk? Type or tap 🎤 and ramble. No order needed.</p></div>
+  <div class="row mt16" style="flex-wrap:wrap;gap:8px">${["Reel","Client pitch","Podcast answer","Collab / radio pitch"].map((k,i)=>`<button class="chip ${i?"":"on"}" data-k="${k}">${k}</button>`).join("")}</div>
+  <textarea id="tx" rows="7" class="mt12" placeholder="ok so this chain took like 40 hours, it's 14k solid, the client is a barber, he wanted it for his shop anniversary, we melted his old gold..."></textarea>
+  <button class="btn primary mt16" id="go">Organize it</button>`;
+  bindBack();let kind="Reel";
+  app.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{kind=b.dataset.k;app.querySelectorAll("[data-k]").forEach(x=>x.classList.toggle("on",x===b))});
+  $("#go").onclick=async()=>{
+    const v=$("#tx").value.trim();if(words(v).length<8){toast("Dump a little more");return}
+    loading("Untangling your thoughts...");
+    let r;
+    try{r=await ai(`TASK: Thoughts Organizer. Turn Diego's brain dump into a tight ${kind}. Use HIS facts only, his voice, short spoken lines. For a Reel use Hook, Story (max 3 lines), Offer. For anything else use Rule of Three with a point-first opener and a clear ask at the end.\nBRAIN DUMP:\n"""${v}"""`,`{"three":["part 1 label","part 2 label","part 3 label"],"cut":["points from the dump that should be cut"],"script":["line","line","..."],"first_line":"the single strongest opening line"}`);if(!r||!r.script)throw 0}
+    catch(e){const parts=v.split(/[.,;\n]+/).map(x=>x.trim()).filter(x=>words(x).length>2);r={three:["What it is","Why it matters","What to do"],cut:parts.slice(6),script:parts.slice(0,5).concat(["DM me GOLD and I'll price yours today."]),first_line:parts[0]||""}}
+    await saveSession({ts:Date.now(),drill:"organizer",title:"Organizer: "+kind,score:0,sub:{},text:(r.script||[]).join(" ").slice(0,600),noscore:true});
+    const full=(r.script||[]).join("\n");
+    app.innerHTML=`${topBar("Thoughts Organizer",kind)}
+    <div class="card gold"><div class="tiny gold">Open with</div><p class="mt8" style="font-size:20px;font-weight:800">${esc(r.first_line)}</p></div>
+    <div class="grid2 mt16">${(r.three||[]).map((t,i)=>`<div class="card" style="padding:14px"><div class="display gold" style="font-size:24px">${i+1}</div><b>${esc(t)}</b></div>`).join("")}</div>
+    <div class="card mt16"><div class="row between"><div class="tiny lime">Your script</div><button class="chip" id="cp">Copy</button></div>${(r.script||[]).map(l=>`<p class="mt8" style="font-size:17px;font-weight:600">${esc(l)}</p>`).join("")}</div>
+    ${(r.cut||[]).length?`<div class="fb bad mt16"><b>Cut these</b>${r.cut.map(c=>`<p class="small mute mt8">✗ ${esc(c)}</p>`).join("")}</div>`:""}
+    <button class="btn lime mt24" id="say">🎙️ Say it out loud</button><button class="btn dark mt12" id="ag">↻ New dump</button>`;
+    bindBack();$("#ag").onclick=dOrganizer;
+    $("#cp").onclick=()=>navigator.clipboard.writeText(full).then(()=>toast("Copied")).catch(()=>toast("Copy blocked"));
+    $("#say").onclick=()=>speakScreen({label:"Thoughts Organizer",title:"Say it",prompt:"Say your script without reading it",limit:45,hint:r.first_line,onDone:(t,s)=>gradeSpeech({label:"Thoughts Organizer",title:"Your script",drill:"organizer",text:t,secs:s,task:"Deliver this script naturally from memory:\n"+full,kind:"speak",again:dOrganizer})});
+  };
+}
+
+/* ===================== NAME TRAINER ===================== */
+const NAMEPOOL=[["Marcus","🧢","8mm Cuban for his 30th"],["Tasha","👩🏽","Daughter's quince nameplate"],["Dre","😁","Top 6 gold grill"],["Ray","👴🏾","Selling grandpa's ring"],["Jaylen","📱","Photo pendant of his son"],["Bianca","💅🏽","Tennis bracelet for her mom"],["Luis","🧔🏻","Barber, shop anniversary piece"],["Keisha","👩🏾‍🦱","Wants to trade in old chains"],["Tony","🥊","Boxer, belt-style pendant"],["Gabby","🎓","Graduation ring"],["Mike","🎤","Rapper, iced-out logo piece"],["Sofia","💍","Engagement ring budget question"]];
+function dNames(){
+  const set=[...NAMEPOOL].sort(()=>Math.random()-.5).slice(0,5);let i=0;
+  function learn(){
+    if(i>=set.length){i=0;return quiz()}
+    const [n,e,d]=set[i];
+    app.innerHTML=`${topBar("Name Trainer","Meet "+(i+1)+" of "+set.length)}
+    <div class="center mt24"><div class="avatar" style="margin:0 auto;width:120px;height:120px;font-size:60px">${e}</div><h1 class="mt16">${esc(n)}</h1><p class="gold mt8" style="font-size:18px">${esc(d)}</p></div>
+    <div class="hint mt24"><span>💡</span><div>Say it out loud: “${esc(n)}, good to meet you.” Then picture ${esc(n)} wearing the piece.</div></div>
+    <button class="btn primary mt24" id="nx">Got it</button>`;
+    bindBack();$("#nx").onclick=()=>{i++;learn()};
+  }
+  let score=0;
+  function quiz(){
+    if(i>=set.length)return end();
+    const [n,e,d]=set[i];const opts=[n,...set.filter(x=>x[0]!==n).map(x=>x[0]).sort(()=>Math.random()-.5).slice(0,3)].sort(()=>Math.random()-.5);
+    app.innerHTML=`${topBar("Name Trainer","Who's this? "+(i+1)+"/"+set.length)}
+    <div class="center mt24"><div class="avatar" style="margin:0 auto;width:120px;height:120px;font-size:60px">${e}</div><p class="gold mt16" style="font-size:18px">${esc(d)}</p></div>
+    <div class="col mt24">${opts.map(o=>`<button class="btn dark" data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div>`;
+    bindBack();
+    app.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{const ok=b.dataset.o===n;if(ok)score++;b.style.background=ok?"var(--grnbg)":"var(--redbg)";if(!ok)toast("That's "+n);setTimeout(()=>{i++;quiz()},700)});
+  }
+  async function end(){
+    const sc=Math.round(score/set.length*100);
+    await saveSession({ts:Date.now(),drill:"names",title:"Name Trainer",score:sc,sub:{},text:set.map(x=>x[0]).join(", ")});
+    app.innerHTML=`${topBar("Name Trainer","Done")}<div class="center mt24"><div class="score">${score}/${set.length}</div><h2 class="mt12">${sc===100?"Every name. VIP treatment.":"Run it back tomorrow"}</h2><p class="mute mt12">At the counter: say the name once, tie it to one detail, write it in the client notes.</p></div><button class="btn primary mt24" id="ag">↻ New faces</button>`;
+    bindBack();$("#ag").onclick=dNames;
+  }
+  learn();
+}
+
+/* ===================== PERSONA LAB ===================== */
+const PERSONAS=[
+ {k:"Analyst",e:"🔬",d:"Facts, numbers, proof.",when:"Price questions, skeptics, 'is it real?'",how:"Lead with a number, show the proof, keep it calm."},
+ {k:"Storyteller",e:"📖",d:"Moments, people, emotion.",when:"Memorial pendants, gifts, your origin story, SEED.",how:"Start in a moment ('He walked in holding his dad's ring...'), one feeling, then the piece."},
+ {k:"Motivator",e:"🔥",d:"Energy, belief, hype.",when:"Reel hooks, drops, giveaways, events.",how:"Short lines, big energy, one strong call to action."},
+ {k:"Teacher",e:"🧑‍🏫",d:"Clear steps, simple words.",when:"How grills are made, solid vs hollow, karat explained.",how:"'Three things...' then step 1, 2, 3. No jargon."}
+];
+const PQ=[
+ ["A follower asks why your chains cost more. You…",["Show the weight and karat stamp","Tell the story of the client who came back after his mall chain broke","Hype that real ones wear real gold","Explain solid vs hollow step by step"]],
+ ["Filming a new piece, your first instinct is…",["Specs: grams, karat, size","Who it's for and why it matters","Big reveal energy","How it was made"]],
+ ["On SEED, you're best when…",["Breaking down the facts","Telling a personal story","Firing people up","Teaching a lesson"]]
+];
+function dPersona(){
+  let i=0;const tally=[0,0,0,0];
+  function q(){
+    if(i>=PQ.length)return result();
+    app.innerHTML=`${topBar("Persona Lab","Question "+(i+1)+" of "+PQ.length)}<h2 class="mt24">${esc(PQ[i][0])}</h2><div class="col mt16">${PQ[i][1].map((o,j)=>`<button class="btn dark" style="justify-content:flex-start;text-align:left" data-j="${j}">${esc(o)}</button>`).join("")}</div>`;
+    bindBack();app.querySelectorAll("[data-j]").forEach(b=>b.onclick=()=>{tally[+b.dataset.j]++;i++;q()});
+  }
+  function result(){
+    const top=tally.indexOf(Math.max(...tally)),p=PERSONAS[top];
+    try{localStorage.setItem("occ_persona",p.k)}catch(e){}
+    app.innerHTML=`${topBar("Persona Lab","Your default")}
+    <div class="center mt16"><div class="ico" style="font-size:70px">${p.e}</div><h1 class="mt12">The ${p.k}</h1><p class="mute mt8">${p.d}</p></div>
+    <div class="tiny dim mt24">Now switch styles. Same prompt, each persona:</div>
+    <div class="col mt12">${PERSONAS.map((x,j)=>`<button class="tile row" style="gap:12px" data-p="${j}"><div class="ico">${x.e}</div><div style="flex:1"><b>${x.k}${j===top?' <span class="pill y">YOU</span>':""}</b><div class="small mute mt8">Use for: ${esc(x.when)}</div></div><div class="dim">›</div></button>`).join("")}</div>`;
+    bindBack();app.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>practice(PERSONAS[+b.dataset.p]));
+  }
+  function practice(p){
+    const prompt="Sell a custom 14k gold photo pendant in 30 seconds";
+    speakScreen({label:"Persona Lab",title:"The "+p.k,prompt,limit:30,tag:p.e+" "+p.k.toUpperCase(),hint:p.how,
+      onDone:(t,s)=>gradeSpeech({label:"Persona Lab",title:"The "+p.k,drill:"persona",text:t,secs:s,task:`${prompt}, delivered as THE ${p.k.toUpperCase()} persona (${p.d} ${p.how}). Grade how well he stayed in that style while still selling. Mention which line broke character.`,kind:"speak",again:()=>practice(p)})});
+  }
+  q();
 }
 
 /* ===================== GUIDES ===================== */
@@ -1288,7 +1454,7 @@ function vProgress(){
 }
 
 /* ===================== BOOT ===================== */
-(function(){const h=(location.hash||"").slice(1);if(["home","drills","review","cards","progress"].includes(h))S.tab=h;go(S.tab);if(h==="analyzer")dAnalyzer();initCaps();if(HAS_ENGINE)preloadEngine();})();
+(function(){const h=(location.hash||"").slice(1);if(["home","journey","drills","review","cards","progress"].includes(h))S.tab=h;go(S.tab);if(h==="analyzer")dAnalyzer();initCaps();if(HAS_ENGINE)preloadEngine();})();
 </script>
 </body>
 </html>
