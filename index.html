@@ -229,6 +229,7 @@ const FILLERS = ["um","uh","uhh","umm","er","ah","like","you know","basically","
 const WEAK_OPEN = ["hey guys","what's up guys","whats up guys","so ","um","uh","today i'm gonna","today im gonna","in this video","hi everybody","what is up"];
 const CTA_WORDS = ["dm","link","pull up","come through","comment","call","book","visit","order","shop","follow","text","tap","store","bio"];
 const DRILLS = [
+ {id:"drive",e:"🚗",t:"Drive Mode",d:"Hands-free audio coaching for the morning drive"},
  {id:"organizer",e:"🧶",t:"Thoughts Organizer",d:"Brain dump in, clean script out"},
  {id:"names",e:"📛",t:"Name Trainer",d:"Never forget a client name"},
  {id:"persona",e:"🎭",t:"Persona Lab",d:"Find your style, then switch it"},
@@ -420,13 +421,13 @@ const FB_SHAPE=`{"score":0-100,"headline":"3-6 word verdict","sub":{"Hook":0-100
 /* ===================== NAV ===================== */
 document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>go(b.dataset.tab));
 function go(tab){
-  S.tab=tab; stopTimer(); stopDict();
+  S.tab=tab; stopTimer(); stopDict(); if(typeof stopDrive==="function")stopDrive();
   document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
   try{if(location.hash.slice(1)!==tab)history.replaceState(null,"","#"+tab)}catch(e){}
   window.scrollTo(0,0);render();
 }
 function render(){({journey:vJourney,home:vHome,drills:vDrills,review:vReview,cards:vCards,progress:vProgress}[S.tab]||vHome)()}
-function startDrill(id){window.scrollTo(0,0);({analyzer:()=>dAnalyzer(),hook:dHook,sharpen:dSharpen,close:dClose,thread:dThread,speak:dSpeak,counter:dCounter,organizer:dOrganizer,names:dNames,persona:dPersona,voice:dVoice,hotseat:dHotSeat,priceprep:dPricePrep,intro:dIntro,rebuild:dRebuild,review:()=>go("review")}[id])()}
+function startDrill(id){window.scrollTo(0,0);({analyzer:()=>dAnalyzer(),hook:dHook,sharpen:dSharpen,close:dClose,thread:dThread,speak:dSpeak,counter:dCounter,drive:dDrive,organizer:dOrganizer,names:dNames,persona:dPersona,voice:dVoice,hotseat:dHotSeat,priceprep:dPricePrep,intro:dIntro,rebuild:dRebuild,review:()=>go("review")}[id])()}
 
 /* ===================== DRILL: COUNTER TALK ===================== */
 function dCounter(c){
@@ -732,6 +733,88 @@ function dPersona(){
   q();
 }
 
+
+/* ===================== DRIVE MODE (hands free, audio only) ===================== */
+const DRIVE={on:false,paused:false,i:0,steps:[],lock:null,timer:null,res:null};
+function sayTxt(t){
+  return new Promise(res=>{
+    const syn=window.speechSynthesis;const est=Math.max(1500,t.split(/\s+/).length*430+800);
+    let done=false;const fin=()=>{if(done)return;done=true;clearTimeout(DRIVE.timer);res()};
+    DRIVE.res=fin;DRIVE.timer=setTimeout(fin,est+4000);
+    if(!syn){setTimeout(fin,est);return}
+    const u=new SpeechSynthesisUtterance(t);u.rate=0.98;u.pitch=0.95;u.lang="en-US";
+    const v=(syn.getVoices()||[]).find(x=>/en-US/.test(x.lang)&&/(Aaron|Evan|Nathan|Alex|Daniel|Male)/i.test(x.name))||(syn.getVoices()||[]).find(x=>/en-US/.test(x.lang));
+    if(v)u.voice=v;u.onend=fin;u.onerror=fin;syn.speak(u);
+  });
+}
+function waitSecs(s,label){
+  return new Promise(res=>{let left=s;const el=document.getElementById("dvt");DRIVE.res=()=>{clearInterval(t);res()};
+    const tick=()=>{if(DRIVE.paused)return;if(el)el.textContent=label?`${label} · ${left}s`:`${left}s`;if(left--<=0){clearInterval(t);res()}};
+    const t=setInterval(tick,1000);tick();});
+}
+function beep(){try{const AC=window.AudioContext||window.webkitAudioContext;const c=DRIVE.ac||(DRIVE.ac=new AC());const o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.18)}catch(e){}}
+function buildDrive(){
+  const all=JOURNEY.flatMap(m=>m.steps.map(s=>({m,s})));
+  const next=all.find(x=>!S.known["j_"+x.s.id])||all[new Date().getDate()%all.length];
+  const sw=[...SWAPS].sort(()=>Math.random()-.5).slice(0,3);
+  const hk=[...HOOKS].sort(()=>Math.random()-.5).slice(0,2);
+  const hs=pick(HOTSEAT),cl=pick(CLIENTS),pl=pick(PUNCH);
+  const st=[];const S_=(t)=>st.push({say:t}),W=(s,l)=>st.push({wait:s,label:l}),B=()=>st.push({beep:1});
+  S_(`What's good Diego. Drive mode. About ten minutes. Eyes on the road, I'll do the talking. Just answer out loud when you hear the beep.`);
+  S_(`First, warm up. Hum with me for ten seconds. Low and easy.`);B();W(10,"Hum");
+  S_(`Now one breath, count out loud from one to ten. Steady.`);B();W(10,"Count");
+  S_(`Three times, getting faster. Big black bug bleeds blue blood.`);B();W(10,"Twister");
+  S_(`Good. Today's lesson, from your journey: ${next.s.t}.`);
+  next.s.c.forEach(([h,b])=>S_(`${h}. ${b}`));
+  S_(`Tonight at six you'll practice this in the app. Now let's rep it.`);
+  S_(`Punch word drill. Say this line three times, hitting a different word each time. ${pl}.`);B();W(15,"Punch words");
+  sw.forEach(c=>{S_(`Swap line. Don't say: ${c.d}. Say: ${c.o}. Your turn. Say it twice like you mean it.`);B();W(8,"Say it");});
+  hk.forEach(h=>{S_(`Hook rep. ${h}. One line, five seconds. Go.`);B();W(7,"Hook");S_(`Again, shorter and stronger.`);B();W(6,"Again");});
+  S_(`Hot seat. ${hs.who} says: ${hs.q}. Answer first, one proof, why it matters to them. Twenty seconds.`);B();W(20,"Answer");
+  S_(`Close the sale. ${cl.name} at the counter says: ${cl.lines[0]}. Ask a question before you give a price. Go.`);B();W(15,"Respond");
+  S_(`Now they push: ${cl.lines[1]}. Anchor with a reason, or trade. Don't discount.`);B();W(15,"Respond");
+  S_(`Last one. Say your intro like you're opening a SEED episode. Fifteen seconds.`);B();W(15,"Intro");
+  S_(`That's the session. One thing to use today: ${sw[0].o}. Have a good one at the bench.`);
+  return st;
+}
+async function runDrive(){
+  while(DRIVE.on&&DRIVE.i<DRIVE.steps.length){
+    if(DRIVE.paused){await new Promise(r=>setTimeout(r,300));continue}
+    const s=DRIVE.steps[DRIVE.i];paintDrive(s);
+    if(s.say)await sayTxt(s.say);else if(s.wait)await waitSecs(s.wait,s.label);else if(s.beep)beep();
+    if(!DRIVE.paused)DRIVE.i++;
+  }
+  if(DRIVE.on){DRIVE.on=false;await saveSession({ts:Date.now(),drill:"drive",title:"Drive Mode",score:0,sub:{},text:"",noscore:true});paintDrive(null,true)}
+}
+function paintDrive(s,done){
+  const t=document.getElementById("dvtx"),p=document.getElementById("dvp");
+  if(p)p.style.width=(DRIVE.i/Math.max(1,DRIVE.steps.length)*100)+"%";
+  if(t)t.textContent=done?"Session done. Drive safe.":s&&s.say?s.say:s&&s.wait?"🎙️ Your turn, talk out loud":"";
+  const b=document.getElementById("dvb");if(b)b.textContent=done?"↻ Run again":DRIVE.paused?"▶ Resume":"❚❚ Pause";
+}
+function stopDrive(){DRIVE.on=false;try{speechSynthesis.cancel()}catch(e){}if(DRIVE.res)DRIVE.res();try{DRIVE.lock&&DRIVE.lock.release()}catch(e){}DRIVE.lock=null}
+function dDrive(){
+  stopDrive();
+  app.innerHTML=`${topBar("Drive Mode","Hands free · ~10 min")}
+  <div class="center mt16"><div class="ico" style="font-size:80px">🚗</div><h1 class="mt12">Drive Mode</h1><p class="mute mt8">Tap once before you pull out. I talk, you answer out loud at the beep. No screen needed.</p></div>
+  <div class="card mt16" style="min-height:140px"><p id="dvtx" style="font-size:20px;line-height:1.45;font-weight:600">Warm-up, today's lesson preview, swap lines, hooks, a hot seat question and a client roleplay.</p><div class="timer mt12" id="dvt" style="font-size:34px"></div></div>
+  <div class="bar mt12"><i id="dvp" style="width:0%"></i></div>
+  <button class="btn lime mt24" id="dvb" style="padding:30px;font-size:22px">▶ Start</button>
+  <button class="btn dark mt12" id="dvs">⏭ Skip</button>
+  <div class="hint mt16"><span>🛑</span><div>Set it up parked. Phone in the mount, connected to car audio. Keep the screen on: if the phone locks, the session pauses.</div></div>`;
+  bindBack(()=>{stopDrive();go(S.tab)});
+  $("#dvb").onclick=async()=>{
+    if(!DRIVE.on){DRIVE.steps=buildDrive();DRIVE.i=0;DRIVE.on=true;DRIVE.paused=false;
+      try{if(navigator.wakeLock)DRIVE.lock=await navigator.wakeLock.request("screen")}catch(e){}
+      try{speechSynthesis.speak(new SpeechSynthesisUtterance(" "))}catch(e){}
+      runDrive();return}
+    DRIVE.paused=!DRIVE.paused;
+    if(DRIVE.paused){try{speechSynthesis.cancel()}catch(e){}if(DRIVE.res)DRIVE.res()}
+    paintDrive(DRIVE.steps[DRIVE.i]);
+  };
+  $("#dvs").onclick=()=>{if(!DRIVE.on)return;try{speechSynthesis.cancel()}catch(e){}if(DRIVE.res)DRIVE.res()};
+}
+
 /* ===================== GUIDES ===================== */
 function guide(i){
   const g=GUIDES[i];
@@ -771,7 +854,7 @@ function vHome(){
   </div>
   <div class="tiny dim mt24">Quick hits</div>
   <div class="grid2 mt12">
-    ${["voice","analyzer","hotseat","close"].map(id=>{const d=DRILLS.find(x=>x.id===id);return `<button class="tile" data-go="${id}"><div class="ico">${d.e}</div><div style="font-weight:700;margin-top:10px">${d.t}</div><div class="small mute mt8">${d.d}</div></button>`}).join("")}
+    ${["drive","analyzer","hotseat","close"].map(id=>{const d=DRILLS.find(x=>x.id===id);return `<button class="tile" data-go="${id}"><div class="ico">${d.e}</div><div style="font-weight:700;margin-top:10px">${d.t}</div><div class="small mute mt8">${d.d}</div></button>`}).join("")}
   </div>
   <div class="hint mt24"><span>🎙️</span><div>Practice works best in your 6 to 7pm learning block. Prop the phone at eye level, then tap the <span class="kbd">🎤</span> on your keyboard and talk like you're filming.</div></div>
   <p class="tiny dim center mt16 ${S.sample?"hidden":""}" data-aibadge-off>AI coach connects when this opens inside Claude</p>`;
@@ -1454,7 +1537,7 @@ function vProgress(){
 }
 
 /* ===================== BOOT ===================== */
-(function(){const h=(location.hash||"").slice(1);if(["home","journey","drills","review","cards","progress"].includes(h))S.tab=h;go(S.tab);if(h==="analyzer")dAnalyzer();initCaps();if(HAS_ENGINE)preloadEngine();})();
+(function(){const h=(location.hash||"").slice(1);if(["home","journey","drills","review","cards","progress"].includes(h))S.tab=h;go(S.tab);if(h==="analyzer")dAnalyzer();if(h==="drive")dDrive();initCaps();if(HAS_ENGINE)preloadEngine();})();
 </script>
 </body>
 </html>
