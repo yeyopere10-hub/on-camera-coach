@@ -744,7 +744,7 @@ function sayTxt(t){
     if(!syn){setTimeout(fin,est);return}
     const u=new SpeechSynthesisUtterance(t);u.rate=0.98;u.pitch=0.95;u.lang="en-US";
     const v=(syn.getVoices()||[]).find(x=>/en-US/.test(x.lang)&&/(Aaron|Evan|Nathan|Alex|Daniel|Male)/i.test(x.name))||(syn.getVoices()||[]).find(x=>/en-US/.test(x.lang));
-    if(v)u.voice=v;u.onend=fin;u.onerror=fin;syn.speak(u);
+    if(v)u.voice=v;u.onend=fin;u.onerror=fin;syn.speak(u);try{syn.resume()}catch(e){}
   });
 }
 function waitSecs(s,label){
@@ -795,6 +795,13 @@ function paintDrive(s,done){
 function stopDrive(){DRIVE.on=false;try{speechSynthesis.cancel()}catch(e){}if(DRIVE.res)DRIVE.res();try{DRIVE.lock&&DRIVE.lock.release()}catch(e){}DRIVE.lock=null}
 function dDrive(){
   stopDrive();
+  if(!HAS_ENGINE){
+    app.innerHTML=`${topBar("Drive Mode","Opens in your Coach app")}
+    <div class="center mt24"><div class="ico" style="font-size:80px">🚗</div><h1 class="mt12">Use your Coach app</h1><p class="mute mt8">The Claude app can't play sound from inside a page on iPhone, so Drive Mode runs in your home-screen Coach app or Safari.</p></div>
+    <a class="btn lime mt24" href="${PAGES_URL}#drive" target="_blank" rel="noopener" style="text-decoration:none;padding:26px;font-size:20px">🚗 Open Drive Mode</a>
+    <p class="small dim center mt8">${PAGES_URL.replace("https://","")}#drive</p>`;
+    bindBack();return;
+  }
   app.innerHTML=`${topBar("Drive Mode","Hands free · ~10 min")}
   <div class="center mt16"><div class="ico" style="font-size:80px">🚗</div><h1 class="mt12">Drive Mode</h1><p class="mute mt8">Tap once before you pull out. I talk, you answer out loud at the beep. No screen needed.</p></div>
   <div class="card mt16" style="min-height:140px"><p id="dvtx" style="font-size:20px;line-height:1.45;font-weight:600">Warm-up, today's lesson preview, swap lines, hooks, a hot seat question and a client roleplay.</p><div class="timer mt12" id="dvt" style="font-size:34px"></div></div>
@@ -803,11 +810,14 @@ function dDrive(){
   <button class="btn dark mt12" id="dvs">⏭ Skip</button>
   <div class="hint mt16"><span>🛑</span><div>Set it up parked. Phone in the mount, connected to car audio. Keep the screen on: if the phone locks, the session pauses.</div></div>`;
   bindBack(()=>{stopDrive();go(S.tab)});
-  $("#dvb").onclick=async()=>{
-    if(!DRIVE.on){DRIVE.steps=buildDrive();DRIVE.i=0;DRIVE.on=true;DRIVE.paused=false;
-      try{if(navigator.wakeLock)DRIVE.lock=await navigator.wakeLock.request("screen")}catch(e){}
-      try{speechSynthesis.speak(new SpeechSynthesisUtterance(" "))}catch(e){}
-      runDrive();return}
+  $("#dvb").onclick=()=>{
+    if(!DRIVE.on){
+      // iPhone only allows audio that starts inside the tap itself: unlock speech + beep first, no awaits before this
+      try{const syn=window.speechSynthesis;syn.cancel();const u=new SpeechSynthesisUtterance("Starting drive mode.");u.lang="en-US";syn.speak(u);syn.resume()}catch(e){}
+      try{const AC=window.AudioContext||window.webkitAudioContext;DRIVE.ac=DRIVE.ac||new AC();DRIVE.ac.resume()}catch(e){}
+      DRIVE.steps=buildDrive();DRIVE.i=0;DRIVE.on=true;DRIVE.paused=false;
+      try{if(navigator.wakeLock)navigator.wakeLock.request("screen").then(l=>DRIVE.lock=l).catch(()=>{})}catch(e){}
+      setTimeout(runDrive,1800);return}
     DRIVE.paused=!DRIVE.paused;
     if(DRIVE.paused){try{speechSynthesis.cancel()}catch(e){}if(DRIVE.res)DRIVE.res()}
     paintDrive(DRIVE.steps[DRIVE.i]);
