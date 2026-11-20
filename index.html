@@ -734,97 +734,44 @@ function dPersona(){
 }
 
 
-/* ===================== DRIVE MODE (hands free, audio only) ===================== */
-const DRIVE={on:false,paused:false,i:0,steps:[],lock:null,timer:null,res:null};
-function sayTxt(t){
-  return new Promise(res=>{
-    const syn=window.speechSynthesis;const est=Math.max(1500,t.split(/\s+/).length*430+800);
-    let done=false;const fin=()=>{if(done)return;done=true;clearTimeout(DRIVE.timer);res()};
-    DRIVE.res=fin;DRIVE.timer=setTimeout(fin,est+4000);
-    if(!syn){setTimeout(fin,est);return}
-    const u=new SpeechSynthesisUtterance(t);u.rate=0.98;u.pitch=0.95;u.lang="en-US";
-    const v=(syn.getVoices()||[]).find(x=>/en-US/.test(x.lang)&&/(Aaron|Evan|Nathan|Alex|Daniel|Male)/i.test(x.name))||(syn.getVoices()||[]).find(x=>/en-US/.test(x.lang));
-    if(v)u.voice=v;u.onend=fin;u.onerror=fin;syn.speak(u);try{syn.resume()}catch(e){}
-  });
-}
-function waitSecs(s,label){
-  return new Promise(res=>{let left=s;const el=document.getElementById("dvt");DRIVE.res=()=>{clearInterval(t);res()};
-    const tick=()=>{if(DRIVE.paused)return;if(el)el.textContent=label?`${label} · ${left}s`:`${left}s`;if(left--<=0){clearInterval(t);res()}};
-    const t=setInterval(tick,1000);tick();});
-}
-function beep(){try{const AC=window.AudioContext||window.webkitAudioContext;const c=DRIVE.ac||(DRIVE.ac=new AC());const o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.18)}catch(e){}}
-function buildDrive(){
-  const all=JOURNEY.flatMap(m=>m.steps.map(s=>({m,s})));
-  const next=all.find(x=>!S.known["j_"+x.s.id])||all[new Date().getDate()%all.length];
-  const sw=[...SWAPS].sort(()=>Math.random()-.5).slice(0,3);
-  const hk=[...HOOKS].sort(()=>Math.random()-.5).slice(0,2);
-  const hs=pick(HOTSEAT),cl=pick(CLIENTS),pl=pick(PUNCH);
-  const st=[];const S_=(t)=>st.push({say:t}),W=(s,l)=>st.push({wait:s,label:l}),B=()=>st.push({beep:1});
-  S_(`What's good Diego. Drive mode. About ten minutes. Eyes on the road, I'll do the talking. Just answer out loud when you hear the beep.`);
-  S_(`First, warm up. Hum with me for ten seconds. Low and easy.`);B();W(10,"Hum");
-  S_(`Now one breath, count out loud from one to ten. Steady.`);B();W(10,"Count");
-  S_(`Three times, getting faster. Big black bug bleeds blue blood.`);B();W(10,"Twister");
-  S_(`Good. Today's lesson, from your journey: ${next.s.t}.`);
-  next.s.c.forEach(([h,b])=>S_(`${h}. ${b}`));
-  S_(`Tonight at six you'll practice this in the app. Now let's rep it.`);
-  S_(`Punch word drill. Say this line three times, hitting a different word each time. ${pl}.`);B();W(15,"Punch words");
-  sw.forEach(c=>{S_(`Swap line. Don't say: ${c.d}. Say: ${c.o}. Your turn. Say it twice like you mean it.`);B();W(8,"Say it");});
-  hk.forEach(h=>{S_(`Hook rep. ${h}. One line, five seconds. Go.`);B();W(7,"Hook");S_(`Again, shorter and stronger.`);B();W(6,"Again");});
-  S_(`Hot seat. ${hs.who} says: ${hs.q}. Answer first, one proof, why it matters to them. Twenty seconds.`);B();W(20,"Answer");
-  S_(`Close the sale. ${cl.name} at the counter says: ${cl.lines[0]}. Ask a question before you give a price. Go.`);B();W(15,"Respond");
-  S_(`Now they push: ${cl.lines[1]}. Anchor with a reason, or trade. Don't discount.`);B();W(15,"Respond");
-  S_(`Last one. Say your intro like you're opening a SEED episode. Fifteen seconds.`);B();W(15,"Intro");
-  S_(`That's the session. One thing to use today: ${sw[0].o}. Have a good one at the bench.`);
-  return st;
-}
-async function runDrive(){
-  while(DRIVE.on&&DRIVE.i<DRIVE.steps.length){
-    if(DRIVE.paused){await new Promise(r=>setTimeout(r,300));continue}
-    const s=DRIVE.steps[DRIVE.i];paintDrive(s);
-    if(s.say)await sayTxt(s.say);else if(s.wait)await waitSecs(s.wait,s.label);else if(s.beep)beep();
-    if(!DRIVE.paused)DRIVE.i++;
-  }
-  if(DRIVE.on){DRIVE.on=false;await saveSession({ts:Date.now(),drill:"drive",title:"Drive Mode",score:0,sub:{},text:"",noscore:true});paintDrive(null,true)}
-}
-function paintDrive(s,done){
-  const t=document.getElementById("dvtx"),p=document.getElementById("dvp");
-  if(p)p.style.width=(DRIVE.i/Math.max(1,DRIVE.steps.length)*100)+"%";
-  if(t)t.textContent=done?"Session done. Drive safe.":s&&s.say?s.say:s&&s.wait?"🎙️ Your turn, talk out loud":"";
-  const b=document.getElementById("dvb");if(b)b.textContent=done?"↻ Run again":DRIVE.paused?"▶ Resume":"❚❚ Pause";
-}
-function stopDrive(){DRIVE.on=false;try{speechSynthesis.cancel()}catch(e){}if(DRIVE.res)DRIVE.res();try{DRIVE.lock&&DRIVE.lock.release()}catch(e){}DRIVE.lock=null}
-function dDrive(){
-  stopDrive();
+/* ===================== DRIVE MODE (real audio, plays like a podcast) ===================== */
+let DRIVE_LIST=null,DRIVE_AU=null;
+function stopDrive(){try{DRIVE_AU&&DRIVE_AU.pause()}catch(e){}DRIVE_AU=null}
+async function dDrive(){
   if(!HAS_ENGINE){
-    app.innerHTML=`${topBar("Drive Mode","Opens in your Coach app")}
-    <div class="center mt24"><div class="ico" style="font-size:80px">🚗</div><h1 class="mt12">Use your Coach app</h1><p class="mute mt8">The Claude app can't play sound from inside a page on iPhone, so Drive Mode runs in your home-screen Coach app or Safari.</p></div>
-    <a class="btn lime mt24" href="${PAGES_URL}#drive" target="_blank" rel="noopener" style="text-decoration:none;padding:26px;font-size:20px">🚗 Open Drive Mode</a>
-    <p class="small dim center mt8">${PAGES_URL.replace("https://","")}#drive</p>`;
+    app.innerHTML=`${topBar("Drive Mode","Hands free")}
+    <div class="center mt24"><div class="ico" style="font-size:80px">🚗</div><h1 class="mt12">Drive Mode</h1><p class="mute mt8">Drive Mode plays real audio sessions, which only works in your Coach app, not inside Claude.</p></div>
+    <a class="btn lime mt24" style="text-decoration:none;padding:26px;font-size:20px" href="${PAGES_URL}#drive" target="_blank" rel="noopener">🚗 Open Drive Mode</a>`;
     bindBack();return;
   }
-  app.innerHTML=`${topBar("Drive Mode","Hands free · ~10 min")}
-  <div class="center mt16"><div class="ico" style="font-size:80px">🚗</div><h1 class="mt12">Drive Mode</h1><p class="mute mt8">Tap once before you pull out. I talk, you answer out loud at the beep. No screen needed.</p></div>
-  <div class="card mt16" style="min-height:140px"><p id="dvtx" style="font-size:20px;line-height:1.45;font-weight:600">Warm-up, today's lesson preview, swap lines, hooks, a hot seat question and a client roleplay.</p><div class="timer mt12" id="dvt" style="font-size:34px"></div></div>
-  <div class="bar mt12"><i id="dvp" style="width:0%"></i></div>
-  <button class="btn lime mt24" id="dvb" style="padding:30px;font-size:22px">▶ Start</button>
-  <button class="btn dark mt12" id="dvs">⏭ Skip</button>
-  <div class="hint mt16"><span>🛑</span><div>Set it up parked. Phone in the mount, connected to car audio. Keep the screen on: if the phone locks, the session pauses.</div></div>`;
-  bindBack(()=>{stopDrive();go(S.tab)});
-  $("#dvb").onclick=()=>{
-    if(!DRIVE.on){
-      // iPhone only allows audio that starts inside the tap itself: unlock speech + beep first, no awaits before this
-      try{const syn=window.speechSynthesis;syn.cancel();const u=new SpeechSynthesisUtterance("Starting drive mode.");u.lang="en-US";syn.speak(u);syn.resume()}catch(e){}
-      try{const AC=window.AudioContext||window.webkitAudioContext;DRIVE.ac=DRIVE.ac||new AC();DRIVE.ac.resume()}catch(e){}
-      DRIVE.steps=buildDrive();DRIVE.i=0;DRIVE.on=true;DRIVE.paused=false;
-      try{if(navigator.wakeLock)navigator.wakeLock.request("screen").then(l=>DRIVE.lock=l).catch(()=>{})}catch(e){}
-      setTimeout(runDrive,1800);return}
-    DRIVE.paused=!DRIVE.paused;
-    if(DRIVE.paused){try{speechSynthesis.cancel()}catch(e){}if(DRIVE.res)DRIVE.res()}
-    paintDrive(DRIVE.steps[DRIVE.i]);
-  };
-  $("#dvs").onclick=()=>{if(!DRIVE.on)return;try{speechSynthesis.cancel()}catch(e){}if(DRIVE.res)DRIVE.res()};
+  app.innerHTML=`${topBar("Drive Mode","Hands free · ~8 min")}<div class="center mt24"><div class="dots"><i></i><i></i><i></i></div></div>`;bindBack();
+  try{if(!DRIVE_LIST)DRIVE_LIST=await (await fetch("audio/drive.json",{cache:"no-store"})).json()}catch(e){DRIVE_LIST=[]}
+  if(!DRIVE_LIST.length){app.innerHTML=`${topBar("Drive Mode","Not ready")}<div class="card"><p>Couldn't load the sessions. Check your connection and try again.</p></div>`;bindBack();return}
+  const next=DRIVE_LIST.find(x=>!S.known["drv_"+x.n]&&!S.known["j_"+x.id])||DRIVE_LIST.find(x=>!S.known["drv_"+x.n])||DRIVE_LIST[0];
+  play(next);
+  function play(t){
+    app.innerHTML=`${topBar("Drive Mode","Session "+t.n+" of "+DRIVE_LIST.length)}
+    <div class="center mt16"><div class="ico" style="font-size:72px">🚗</div><div class="tiny gold mt12">Session ${t.n}</div><h1 class="mt8">${esc(t.t)}</h1><p class="mute mt8">${Math.round(t.secs/60)} min · warm-up, lesson, reps, roleplay</p></div>
+    <audio id="au" src="${t.file}" preload="auto" playsinline></audio>
+    <button class="btn lime mt24" id="pp" style="padding:30px;font-size:24px">▶ Play</button>
+    <div class="bar mt16"><i id="pb" style="width:0%"></i></div><div class="row between small dim mt8"><span id="tc">0:00</span><span>${fmt(t.secs)}</span></div>
+    <div class="row mt16"><button class="btn dark" id="rw" style="flex:1">↺ 15s</button><button class="btn dark" id="ff" style="flex:1">15s ↻</button></div>
+    <div class="hint mt16"><span>🛑</span><div>Hit play while parked. It keeps playing with the screen locked, through CarPlay or Bluetooth, even on silent. Use your car's pause button anytime.</div></div>
+    <div class="tiny dim mt24">All sessions</div>
+    <div class="col mt12" style="gap:8px">${DRIVE_LIST.map(x=>`<button class="tile row" style="gap:12px;padding:12px" data-n="${x.n}"><span class="pill ${S.known["drv_"+x.n]?"g":"y"}">${S.known["drv_"+x.n]?"✓":x.n}</span><span style="flex:1">${esc(x.t)}</span><span class="dim small">${Math.round(x.secs/60)}m</span></button>`).join("")}</div>`;
+    bindBack(()=>{stopDrive();go(S.tab)});
+    const au=$("#au"),pp=$("#pp");DRIVE_AU=au;
+    if("mediaSession" in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:"Drive "+t.n+": "+t.t,artist:"On Camera Coach",album:"Diego da Jeweler",artwork:[{src:"icon.png",sizes:"512x512",type:"image/png"}]});
+      navigator.mediaSession.setActionHandler("seekbackward",()=>au.currentTime-=15);navigator.mediaSession.setActionHandler("seekforward",()=>au.currentTime+=15)}catch(e){}}
+    pp.onclick=()=>{if(au.paused)au.play().catch(()=>toast("Tap play again"));else au.pause()};
+    au.onplay=()=>pp.textContent="❚❚ Pause";au.onpause=()=>pp.textContent="▶ Play";
+    au.ontimeupdate=()=>{if(!$("#pb"))return;$("#pb").style.width=(au.currentTime/(au.duration||t.secs)*100)+"%";$("#tc").textContent=fmt(au.currentTime);
+      if(!S.known["drv_"+t.n]&&au.currentTime>(au.duration||t.secs)*0.8){S.known["drv_"+t.n]=true;saveKnown();saveSession({ts:Date.now(),drill:"drive",title:"Drive "+t.n+": "+t.t,score:0,sub:{},text:"",noscore:true})}};
+    au.onended=()=>{pp.textContent="▶ Play again";toast("Session done. Have a good one at the bench")};
+    $("#rw").onclick=()=>au.currentTime=Math.max(0,au.currentTime-15);$("#ff").onclick=()=>au.currentTime+=15;
+    app.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{au.pause();window.scrollTo(0,0);play(DRIVE_LIST.find(x=>x.n==+b.dataset.n))});
+  }
 }
-
 /* ===================== GUIDES ===================== */
 function guide(i){
   const g=GUIDES[i];
