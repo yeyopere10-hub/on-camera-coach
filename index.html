@@ -421,7 +421,7 @@ const FB_SHAPE=`{"score":0-100,"headline":"3-6 word verdict","sub":{"Hook":0-100
 /* ===================== NAV ===================== */
 document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>go(b.dataset.tab));
 function go(tab){
-  S.tab=tab; stopTimer(); stopDict(); if(typeof stopDrive==="function")stopDrive();
+  S.tab=tab; stopTimer(); stopDict(); if(LIVE)stopLive(true); if(typeof stopDrive==="function")stopDrive();
   document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
   try{if(location.hash.slice(1)!==tab)history.replaceState(null,"","#"+tab)}catch(e){}
   window.scrollTo(0,0);render();
@@ -1218,7 +1218,7 @@ function localSpeechFeedback(a,withCam){
   const score=Math.round(Object.values(sub).reduce((x,y)=>x+y,0)/6);
   const moments=[];
   const fast=a.phrases.map((p,i)=>({p,i})).filter(x=>x.p.n>=5&&x.p.wpm>195).sort((x,y)=>y.p.wpm-x.p.wpm)[0];
-  if(fast)moments.push({type:"change",phrase:fast.i,title:"Rushed",fix:`You hit ${fast.p.wpm} words per minute here. Slow down and take a breath in the middle of this idea.`,better:fast.p.text.split(/,| and /).slice(0,2).join(". ")});
+  if(fast)moments.push({type:"change",phrase:fast.i,title:"Rushed",fix:`You hit ${fast.p.wpm} words per minute here. Slow down and take a breath in the middle of this idea.`,better:fast.p.text.replace(/\b(um+|uh+|like|basically|literally|you know|i mean|so yeah)\b,?\s*/gi,"").split(/,| and /).slice(0,2).join(". ").replace(/^\s*so\s+/i,"").trim()});
   if(a.firstWord>0.6)moments.push({type:"change",phrase:0,title:"Dead air at the start",fix:`${a.firstWord.toFixed(1)} seconds before your first word. Start talking the second you hit record, or trim it.`,better:"Open with the most impressive fact."});
   if(a.hesitations.length)moments.push({type:"change",phrase:Math.max(0,a.phrases.findIndex(p=>p.s>a.hesitations[0].at)-1),title:"Um / uh sound",fix:"I heard voice with no words, usually an um or uh. Replace it with a silent pause.",better:"Pause. Then say it."});
   const good=a.phrases.map((p,i)=>({p,i})).filter(x=>x.p.wpm>=140&&x.p.wpm<=175&&x.p.n>=4)[0];
@@ -1261,11 +1261,13 @@ function speechResult(fb,a,url,meta){
   ${fb.example&&fb.example.before&&fb.example.after&&fb.example.after!==fb.example.before?`<div class="card mt16"><div class="tiny dim">🧩 Example</div><p class="mt8 mute">Instead of “${esc(fb.example.before)}”</p><p class="mt8" style="font-weight:700;color:#a9f5c4">Say “${esc(fb.example.after)}”</p></div>`:""}
   ${fb.rewrite?`<div class="card mt16"><div class="row between"><div class="tiny lime">Say it like this</div><button class="chip" id="cp">Copy</button></div><p class="mt8" style="font-size:17px;font-weight:600">${esc(fb.rewrite)}</p></div>`:""}
   <div class="card mt16"><div class="tiny dim">What I heard</div><p class="mt8" style="line-height:1.7">${tx}</p><p class="tiny dim mt12"><span style="color:#ff9a9a">red</span> = rushed · <span style="color:#9ab8ff">blue</span> = slow · <b style="color:var(--red)">bold</b> = filler${a.hesitations.length?` · plus ${a.hesitations.length} um/uh sound${a.hesitations.length>1?"s":""} the transcript skipped`:""}</p></div>
-  ${!S.sample&&HAS_ENGINE?`<div class="card gold mt16"><div class="tiny gold">🧠 Want the full AI coach breakdown?</div><p class="small mute mt8">This version scores you right on your phone. For deeper coaching written for your brand, send this take to your Claude app.</p><button class="btn primary mt12" id="hand">Send to AI coach in Claude</button></div>`:""}
+  ${meta.deep?`<button class="btn ghost mt16" id="deep">🔬 Deep listen: exact word timing (slower, first time downloads the engine)</button>`:""}
+  ${!S.sample&&HAS_ENGINE?`<button class="btn ghost mt12 small" id="hand">Optional: send to Claude for a written breakdown</button>`:""}
   <div class="row mt24"><button class="btn dark" id="again" style="flex:1">↻ Try again</button><button class="btn primary" id="cont" style="flex:1.4">Continue</button></div>
   ${url?`<${meta.audioOnly?"audio":"video"} id="pl" src="${url}" playsinline preload="auto" style="display:none"></${meta.audioOnly?"audio":"video"}>`:""}`;
   bindBack();
   const hd=$("#hand");if(hd)hd.onclick=()=>handoff(a,meta);
+  const dp=$("#deep");if(dp)dp.onclick=meta.deep;
   const pl=$("#pl"),ph=$("#ph");let stopAt=null;
   if(pl){pl.ontimeupdate=()=>{ph.style.display="block";ph.style.left=(pl.currentTime/dur*100)+"%";if(stopAt&&pl.currentTime>=stopAt){pl.pause();stopAt=null}};
   $("#play").onclick=()=>{if(pl.paused){stopAt=null;pl.play().catch(()=>toast("Tap again to play"))}else pl.pause()};
@@ -1280,10 +1282,9 @@ function speechResult(fb,a,url,meta){
 function dAnalyzer(ctx,prompt){
   ctx=ctx||"Reel";prompt=prompt||pick(ANALYZER_CTX[ctx]);
   if(!HAS_ENGINE)return analyzerLink(ctx,prompt);
-  preloadEngine();
   const canMic=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
   app.innerHTML=`${topBar("Speech Analyzer","It actually listens")}
-  <div class="center"><div class="ico" style="font-size:56px">🎙️</div><h1 class="mt12">Analyze your speech</h1><p class="mute mt8">Find out how you really sound: pace, pauses, confidence, fillers and structure. Your voice is transcribed right on your phone.</p><div class="mt12" id="eng"></div></div>
+  <div class="center"><div class="ico" style="font-size:56px">🎙️</div><h1 class="mt12">Analyze your speech</h1><p class="mute mt8">Live coaching while you talk: pace, fillers, pauses and volume on screen in real time. Score the second you stop.</p><div class="mt12"><span class="pill g">● Live coach ready</span></div></div>
   <div class="tiny dim mt24">1. Pick your context</div>
   <div class="row mt12" style="flex-wrap:wrap;gap:8px">${Object.keys(ANALYZER_CTX).map(k=>`<button class="chip ${k===ctx?"on":""}" data-ctx="${k}">${k===ctx?"✓ ":""}${k}</button>`).join("")}</div>
   <div class="tiny dim mt24">2. Your prompt</div>
@@ -1293,18 +1294,18 @@ function dAnalyzer(ctx,prompt){
     <button id="mic" style="width:120px;height:120px;border-radius:50%;border:0;background:var(--lime);color:#0c1200;font-size:46px;cursor:pointer;box-shadow:0 0 0 10px rgba(184,255,60,.12)">🎙️</button>
     <div class="timer mt16" id="rt">0:00 <span class="of">/ 1:00</span></div>
     <div class="row mt8" id="lv" style="justify-content:center;gap:4px;height:34px;align-items:center">${Array.from({length:20},()=>'<i style="width:5px;height:6px;border-radius:3px;background:#3a3427;display:block"></i>').join("")}</div>
-    <p class="small mute mt8" id="rh">Tap the mic and start talking</p>
+    <p class="small mute mt8" id="rh">Tap the mic. I coach you live while you talk, then score it the second you stop.</p>
   </div>`:""}
   <label class="btn ${canMic?"dark":"lime"} mt12" style="cursor:pointer">🎥 ${canMic?"Or film it on camera":"Record now"}<input type="file" accept="video/*" capture="user" class="hidden" id="rec"></label>
   <label class="btn ghost mt12" style="cursor:pointer">⬆ Upload a video or voice memo<input type="file" accept="video/*,audio/*" class="hidden" id="up"></label>
   <p class="tiny dim center mt16">Prop the phone at eye level. Talk to the lens like it's a client.</p>`;
-  bindBack(()=>{stopRec(true);go(S.tab)});paintEngine();
+  bindBack(()=>{stopRec(true);go(S.tab)});
   app.querySelectorAll("[data-ctx]").forEach(b=>b.onclick=()=>{stopRec(true);dAnalyzer(b.dataset.ctx)});
   $("#sw").onclick=()=>{stopRec(true);dAnalyzer(ctx,pick(ANALYZER_CTX[ctx].filter(x=>x!==prompt)))};
   const opts={context:ctx,prompt,label:"Speech Analyzer",title:ctx,drill:"analyzer",again:()=>dAnalyzer(ctx,prompt)};
   const run=e=>{const f=e.target.files[0];if(f){stopRec(true);analyzeTake(f,opts)}};
   $("#rec").onchange=run;$("#up").onchange=run;
-  if(canMic)$("#mic").onclick=()=>REC?stopRec(false):startRec(f=>analyzeTake(f,Object.assign({audioOnly:true},opts)));
+  if(canMic)$("#mic").onclick=()=>liveCoach(opts);
 }
 /* live mic recording (works on the GitHub Pages version, not inside Claude's frame) */
 let REC=null;
@@ -1329,7 +1330,180 @@ async function startRec(onDone){
     if(s>=60){stopRec(false);return}REC.raf=requestAnimationFrame(loop)};
   loop();
 }
-function stopRec(cancel){if(!REC)return;REC.cancel=!!cancel;try{REC.mr.stop()}catch(e){}}
+function stopRec(cancel){if(LIVE)stopLive(true);if(!REC)return;REC.cancel=!!cancel;try{REC.mr.stop()}catch(e){}}
+
+/* ===================== LIVE COACH =====================
+   Listens while he talks: iPhone's built-in speech recognition for words + fillers,
+   the mic level for pauses, dead air and volume. Scores the second he stops. No model download. */
+let LIVE=null;
+const LIVE_FILLERS=FILLERS.filter(f=>f!=="right"&&f!=="ah");
+function liveFillers(t){const low=" "+t.toLowerCase().replace(/[^a-z' ]/g," ").replace(/\s+/g," ")+" ";const hits={};let total=0;
+  LIVE_FILLERS.forEach(f=>{const m=low.match(new RegExp(" "+f.replace(/'/g,"'?")+" ","g"));if(m){hits[f]=m.length;total+=m.length}});return {total,hits}}
+function stopLive(cancel){if(!LIVE||LIVE.done)return;LIVE.cancel=!!cancel;LIVE.finish()}
+function liveCoach(opts){
+  const SRC=window.SpeechRecognition||window.webkitSpeechRecognition;
+  const L=LIVE={t0:performance.now(),done:false,cancel:false,prev:"",cur:"",arr:[{t:0,n:0}],frames:[],srOK:false,srFails:0,
+    lastFill:0,fillWord:"",fillN:0,noise:0.004,lastVoice:-1,firstVoice:-1,syl:[],env:0,envPrev:0,rising:false,peakT:-1,chunks:[],raf:0};
+  const now=()=>(performance.now()-L.t0)/1000;
+  app.innerHTML=`${topBar("Live Coach",opts.context)}
+  <div class="card" style="padding:14px"><div class="tiny dim">Your prompt</div><p class="mt8" style="font-weight:700;font-size:17px">${esc(opts.prompt)}</p></div>
+  <div class="card mt12 center" id="cueBox" style="padding:20px;transition:background .25s,border-color .25s"><div id="cue" style="font-size:32px;font-weight:900;letter-spacing:.5px">GO</div><div class="small mute mt8" id="cueSub">Start talking. First word sets the hook.</div></div>
+  <div class="grid2 mt12">
+    <div class="card center" style="padding:12px"><div class="tiny dim">Pace</div><div id="lvW" class="display" style="font-size:42px">--</div><div class="small mute" id="lvWl">words/min · aim 145-175</div></div>
+    <div class="card center" style="padding:12px"><div class="tiny dim">Fillers</div><div id="lvF" class="display" style="font-size:42px">0</div><div class="small mute" id="lvFl">clean so far</div></div>
+    <div class="card center" style="padding:12px"><div class="tiny dim">Volume</div><div class="bar mt12" style="height:14px"><i id="lvV" style="width:0%;transition:width .08s"></i></div><div class="small mute mt8" id="lvVl">—</div></div>
+    <div class="card center" style="padding:12px"><div class="tiny dim">Time</div><div id="lvT" class="display" style="font-size:42px">0:00</div><div class="small mute">of 1:00</div></div>
+  </div>
+  <div class="card mt12" style="padding:14px"><div class="tiny dim">What I'm hearing</div><p class="mt8" id="lvTx" style="min-height:3.2em;line-height:1.6;max-height:6.4em;overflow:hidden"></p></div>
+  <button class="btn lime mt16" id="lvStop">■ Stop and score it</button>
+  <button class="btn ghost mt12" id="lvX">Cancel</button>`;
+  bindBack(()=>{stopLive(true);dAnalyzer(opts.context,opts.prompt)});
+  $("#lvX").onclick=()=>{stopLive(true);dAnalyzer(opts.context,opts.prompt)};
+  $("#lvStop").onclick=()=>stopLive(false);
+  const el=id=>document.getElementById(id);
+  const fullText=()=>(L.prev+" "+L.cur).replace(/\s+/g," ").trim();
+  const nWords=t=>t?t.split(" ").length:0;
+
+  /* 1) words: iPhone speech recognition (start first, inside the tap) */
+  function startSR(){
+    if(!SRC||L.done||L.srFails>6)return;
+    let r;try{r=new SRC()}catch(e){L.srFails=99;return}
+    r.lang="en-US";r.continuous=true;r.interimResults=true;r.maxAlternatives=1;
+    r.onresult=e=>{let fin="",int="";for(let i=0;i<e.results.length;i++){const s=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=s+" ";else int+=s+" "}
+      L.cur=fin+int;L.srOK=true;const t=fullText(),n=nWords(t),last=L.arr[L.arr.length-1];
+      if(n!==last.n)L.arr.push({t:now(),n});
+      const f=liveFillers(t);if(f.total>L.fillN){const nw=Object.keys(f.hits).find(k=>f.hits[k]>((L.fh||{})[k]||0));L.lastFill=now();L.fillWord=nw||"filler"}
+      L.fillN=f.total;L.fh=f.hits;paintText()};
+    r.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed")L.srFails=99;else L.srFails++};
+    r.onend=()=>{L.prev=fullText();L.cur="";if(!L.done)setTimeout(startSR,60)};
+    try{r.start();L.sr=r}catch(e){L.srFails++}
+  }
+  startSR();
+
+  /* 2) sound: level, pauses, dead air, backup pace from syllable beats, and a recording for playback */
+  const AC=window.AudioContext||window.webkitAudioContext;let ac=null;
+  try{ac=new AC()}catch(e){}
+  L.ac=ac;
+  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}).then(stream=>{
+    if(L.done){stream.getTracks().forEach(t=>t.stop());return}
+    L.stream=stream;
+    try{const mr=new MediaRecorder(stream);L.mr=mr;mr.ondataavailable=e=>{if(e.data&&e.data.size)L.chunks.push(e.data)};mr.start(250)}catch(e){}
+    if(ac){try{ac.resume&&ac.resume()}catch(e){}const an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(stream).connect(an);L.an=an;L.buf=new Uint8Array(an.fftSize)}
+    if(!L.srOK&&L.srFails<99&&SRC&&!L.sr)startSR();
+  }).catch(()=>{toast("Mic blocked. Settings > Safari > Microphone > Allow");L.micBlocked=true});
+
+  function paintText(){const t=fullText();const tx=el("lvTx");if(!tx)return;
+    const fset=new Set(LIVE_FILLERS.filter(f=>!f.includes(" ")));
+    tx.innerHTML=t.split(" ").slice(-28).map(w=>fset.has(w.toLowerCase().replace(/[^a-z']/g,""))?`<b style="color:var(--red)">${esc(w)}</b>`:esc(w)).join(" ");
+    el("lvF").textContent=L.fillN;el("lvF").style.color=L.fillN?"var(--red)":"var(--grn)";
+    el("lvFl").textContent=L.fillN?Object.entries(L.fh).map(([k,v])=>`${k} ×${v}`).join(" · "):"clean so far"}
+  function rollingWpm(t){ // words in the last 8s of talking
+    if(L.srOK){const w0=t-8;let a=L.arr[0];for(const x of L.arr){if(x.t<=w0)a=x;else break}const span=Math.min(8,t-Math.max(0,L.firstVoice));
+      return span>=3?Math.round((L.arr[L.arr.length-1].n-a.n)/span*60):null}
+    const recent=L.syl.filter(x=>x>t-8).length,span=Math.min(8,t-Math.max(0,L.firstVoice));
+    return span>=3?Math.round(recent/span*60/1.45):null}
+  function cue(txt,sub,col){const b=el("cueBox");if(!b)return;el("cue").textContent=txt;el("cue").style.color=col;el("cueSub").textContent=sub;
+    b.style.borderColor=col;b.style.background=col==="var(--red)"?"var(--redbg)":col==="var(--grn)"||col==="var(--lime)"?"#121a08":"var(--card)"}
+
+  function loop(){
+    if(L.done)return;const t=now();
+    let rms=0;
+    if(L.an){L.an.getByteTimeDomainData(L.buf);let s=0;for(let i=0;i<L.buf.length;i++){const v=(L.buf[i]-128)/128;s+=v*v}rms=Math.sqrt(s/L.buf.length);
+      L.frames.push([t,rms]);
+      if(rms<L.noise)L.noise=L.noise*0.7+rms*0.3;else L.noise=Math.min(L.noise*1.0006,0.03);
+      const voiced=rms>Math.max(L.noise*3.2,0.008);
+      if(voiced){L.lastVoice=t;if(L.firstVoice<0)L.firstVoice=t}
+      // syllable beats (backup pace when recognition is off)
+      L.env=L.env*0.6+rms*0.4;
+      if(L.env>L.envPrev){L.rising=true}else if(L.rising&&L.env<L.envPrev){if(voiced&&L.envPrev>L.noise*4&&t-L.peakT>0.11){L.syl.push(t);L.peakT=t}L.rising=false}
+      L.envPrev=L.env;
+      const vol=clamp(Math.round(Math.sqrt(rms/0.25)*100),0,100),vb=el("lvV");
+      if(vb){vb.style.width=vol+"%";vb.style.background=voiced?(vol<28?"var(--gold)":"var(--lime)"):"#3a3427";el("lvVl").textContent=voiced?(vol<28?"Speak up":"Strong"):"—"}
+    }
+    el("lvT").textContent=fmt(t);
+    const w=rollingWpm(t),we=el("lvW");
+    if(w!=null){we.textContent=w;we.style.color=w>185?"var(--red)":w<120?"#9ab8ff":"var(--lime)";el("lvWl").textContent=(L.srOK?"":"est. ")+"words/min · aim 145-175"}
+    // the one cue that matters right now
+    const silent=L.an&&L.lastVoice>=0?t-L.lastVoice:0;
+    if(L.micBlocked)cue("MIC BLOCKED","Allow the mic for this app, then run it back","var(--red)");
+    else if(L.firstVoice<0&&t>1.5)cue("TALK","Dead air kills the hook. Say your first line now.","var(--red)");
+    else if(L.firstVoice<0)cue("GO","Start talking. First word sets the hook.","var(--lime)");
+    else if(t-L.lastFill<1.8&&L.lastFill)cue(`"${L.fillWord.toUpperCase()}"`,"Filler. Close your mouth and pause instead.","var(--red)");
+    else if(silent>2.5)cue("KEEP IT MOVING","Long gap. Pick the next point and say it.","var(--gold)");
+    else if(silent>0.5&&silent<1.4&&t-L.firstVoice>3)cue("NICE PAUSE","Let it land. Now hit the next line.","var(--grn)");
+    else if(w!=null&&w>185)cue("SLOW DOWN","Breathe. Slow down on prices, weights and names.","var(--red)");
+    else if(w!=null&&w<115)cue("PICK IT UP","More energy. Talk like the client's at the counter.","#9ab8ff");
+    else if(w!=null)cue("GOOD PACE","Keep that tempo. Punch one word per line.","var(--lime)");
+    else cue("LISTENING","Keep going...","var(--lime)");
+    if(t>=60){stopLive(false);return}
+    L.raf=requestAnimationFrame(loop);
+  }
+  L.raf=requestAnimationFrame(loop);
+
+  L.finish=()=>{
+    if(L.done)return;L.done=true;cancelAnimationFrame(L.raf);
+    const dur=now();
+    try{L.sr&&L.sr.stop()}catch(e){}
+    const wrap=()=>{try{L.stream&&L.stream.getTracks().forEach(t=>t.stop())}catch(e){}try{ac&&ac.close()}catch(e){}};
+    const done=()=>{wrap();LIVE=null;if(L.cancel)return;
+      const type=(L.mr&&L.mr.mimeType)||(L.chunks[0]&&L.chunks[0].type)||"audio/mp4";
+      const file=L.chunks.length?new File(L.chunks,"take."+(type.includes("webm")?"webm":"m4a"),{type}):null;
+      // give recognition a beat to deliver its last words
+      setTimeout(()=>scoreLive(L,dur,file,opts),L.srOK?450:0)};
+    if(L.mr&&L.mr.state!=="inactive"){L.mr.onstop=done;try{L.mr.stop()}catch(e){done()}}else done();
+  };
+}
+function scoreLive(L,dur,file,opts){
+  const text=(L.prev+" "+L.cur).replace(/\s+/g," ").trim();
+  const words=text?text.split(" "):[];
+  // no words from iPhone recognition: fall back to the deep on-phone listen on the recording
+  if(!words.length){
+    if(file&&HAS_ENGINE){toast("Doing a deep listen on your take...");return analyzeTake(file,Object.assign({audioOnly:true},opts))}
+    app.innerHTML=`${topBar("Live Coach","No speech found")}<div class="card"><p>I couldn't hear words in that take. Check the mic is allowed for this app and you're close to the phone, then run it back.</p></div><button class="btn primary mt16" id="b">Try again</button>`;
+    $("#b").onclick=()=>dAnalyzer(opts.context,opts.prompt);return;
+  }
+  // 20ms energy envelope from live frames
+  const step=0.02,N=Math.max(1,Math.ceil(dur/step)),env=new Float32Array(N);
+  L.frames.forEach(([t,r])=>{const i=Math.min(N-1,Math.floor(t/step));env[i]=Math.max(env[i],r)});
+  for(let i=1;i<N;i++)if(!env[i])env[i]=env[i-1]*0.98;
+  const sorted=[...env].sort((a,b)=>a-b),noise=sorted[Math.floor(N*0.1)]||0,peak=sorted[Math.floor(N*0.95)]||0.01,th=noise+(peak-noise)*0.15;
+  const hasEnv=L.frames.length>20;
+  // voiced segments, merged across gaps under 0.45s
+  let segs=[];if(hasEnv){let s=-1;for(let i=0;i<=N;i++){const v=i<N&&env[i]>th;if(v&&s<0)s=i;if(!v&&s>=0){segs.push({s:s*step,e:i*step});s=-1}}}
+  const merged=[];segs.forEach(g=>{const p=merged[merged.length-1];if(p&&g.s-p.e<0.45)p.e=g.e;else merged.push({s:g.s,e:g.e})});
+  segs=merged.filter(g=>g.e-g.s>=0.15);
+  if(!segs.length)segs=[{s:Math.max(0,L.firstVoice),e:dur}];
+  // word k arrived when the running count first reached k+1; speech is ~0.3s ahead of the text
+  const arrival=k=>{const x=L.arr.find(a=>a.n>k);return x?x.t:dur};
+  const buckets=segs.map(()=>[]);
+  words.forEach((w,k)=>{const t=arrival(k)-0.3;let j=0;for(let i=0;i<segs.length;i++)if(segs[i].s<=t)j=i;buckets[j].push(w)});
+  const phrases=[],hes=[];let prevE=null;
+  segs.forEach((g,i)=>{const ws=buckets[i];
+    if(!ws.length){const d=g.e-g.s;if(d>=0.2&&d<=1.2&&phrases.length)hes.push({at:g.s,len:d});return}
+    const d=Math.max(0.3,g.e-g.s);phrases.push({s:g.s,e:g.e,words:ws,n:ws.length,text:ws.join(" "),wpm:Math.round(ws.length/d*60),gapBefore:prevE==null?0:g.s-prevE});prevE=g.e});
+  let speak=phrases.reduce((a,p)=>a+(p.e-p.s),0);
+  let wpm=speak>1?Math.round(words.length/speak*60):0;
+  // mic level unreliable (noise suppression, loud room): rebuild phrases from when words were heard
+  if(words.length>=6&&(wpm>260||wpm<60||!hasEnv)){
+    phrases.length=0;hes.length=0;let cur=null;
+    words.forEach((w,k)=>{const t=Math.max(0,arrival(k)-0.3);if(!cur||t-cur.e>0.9){if(cur)phrases.push(cur);cur={s:t,e:t+0.3,words:[],gapBefore:cur?t-cur.e:0}}cur.words.push(w);cur.e=t+0.3});
+    if(cur)phrases.push(cur);
+    phrases.forEach(p=>{const d=Math.max(0.6,p.e-p.s);p.n=p.words.length;p.text=p.words.join(" ");p.wpm=Math.round(p.n/d*60)});
+    speak=phrases.reduce((a,p)=>a+Math.max(0.6,p.e-p.s),0);wpm=speak>1?Math.round(words.length/speak*60):0;
+  }
+  const firstWord=phrases.length?phrases[0].s:0;
+  const pauses=[];for(let i=1;i<phrases.length;i++){const g=phrases[i].s-phrases[i-1].e;if(g>0.7)pauses.push({at:phrases[i-1].e,len:g,before:phrases[i].words[0]})}
+  const vv=[];for(let i=0;i<N;i++)if(env[i]>th)vv.push(20*Math.log10(env[i]+1e-6));
+  const mean=vv.reduce((a,b)=>a+b,0)/Math.max(1,vv.length),sd=Math.sqrt(vv.reduce((a,b)=>a+(b-mean)*(b-mean),0)/Math.max(1,vv.length));
+  const B=64,bars=[],per=Math.max(1,Math.floor(N/B)),mx=Math.max(...env,1e-6);
+  for(let i=0;i<B;i++){let m=0;for(let j=i*per;j<(i+1)*per&&j<N;j++)m=Math.max(m,env[j]);bars.push(Math.min(1,m/mx))}
+  const a={duration:dur,wpm,firstWord,pauses,hesitations:hes,variety:hasEnv?Math.max(0,Math.min(100,Math.round(sd*9))):50,phrases,bars,words:words.length,text};
+  a.fillers=countFillers(text);
+  const fb=localSpeechFeedback(a,false);
+  const url=file?URL.createObjectURL(file):null;
+  saveSession({ts:Date.now(),drill:opts.drill||"analyzer",title:opts.title||opts.context,score:Math.round(fb.score),sub:fb.sub||{},wpm:a.wpm,fillers:a.fillers.total+a.hesitations.length,text:a.text.slice(0,600)}).catch(()=>{});
+  speechResult(fb,a,url,Object.assign({},opts,{audioOnly:true,deep:file&&HAS_ENGINE?()=>analyzeTake(file,Object.assign({audioOnly:true},opts)):null}));
+}
 
 /* hand a take from the phone app to the AI coach inside Claude */
 function packTake(a,meta){
@@ -1494,7 +1668,7 @@ function vProgress(){
 }
 
 /* ===================== BOOT ===================== */
-(function(){const h=(location.hash||"").slice(1);if(["home","journey","drills","review","cards","progress"].includes(h))S.tab=h;go(S.tab);if(h==="analyzer")dAnalyzer();if(h==="drive")dDrive();initCaps();if(HAS_ENGINE)preloadEngine();})();
+(function(){const h=(location.hash||"").slice(1);if(["home","journey","drills","review","cards","progress"].includes(h))S.tab=h;go(S.tab);if(h==="analyzer")dAnalyzer();if(h==="drive")dDrive();initCaps();})();
 </script>
 </body>
 </html>
