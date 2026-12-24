@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La Bendición</title>
+<meta name="robots" content="noindex">
+<meta property="og:title" content="La Bendición">
+<meta property="og:description" content="Diego Da Jeweler · para Margarita">
+<meta property="og:image" content="https://yeyopere10-hub.github.io/on-camera-coach/la-bendicion/cover.jpg">
+<meta name="claude:search" content="Página de una canción de cumbia dedicada a una madre. Muestra la portada con margaritas, un botón grande para escuchar la canción, una dedicatoria y la letra completa. Fondo oscuro con detalles dorados.">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d0905;--ink:#f3e6c8;--gold:#e6c062;--soft:#b9a37a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.5 "Cormorant Garamond",Georgia,serif;overflow-x:clip}
+h1,h2{font-family:"Playfair Display",Georgia,serif;font-style:italic;font-weight:700;color:var(--gold);line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{max-width:620px;margin:auto;padding:20px 16px 0;text-align:center}
+header img{width:100%;border-radius:10px;display:block;box-shadow:0 10px 40px #000}
+header h1{font-size:clamp(38px,10vw,52px);margin-top:18px}
+.by{color:var(--soft);font-size:17px;margin:6px 0 18px}
+#play{background:var(--gold);color:#1a1205;border:0;border-radius:40px;padding:14px 34px;font-size:22px;font-weight:700;min-height:58px}
+audio{width:100%;margin-top:16px}
+</style>
+<header>
+<img src="cover.jpg" alt="Portada de La Bendición, con margaritas">
+<h1>La Bendición</h1>
+<div class="by">Diego Da Jeweler · para Margarita</div>
+<button id="play">▶ Escuchar</button>
+<audio id="a" src="la-bendicion.mp3" controls preload="metadata"></audio>
+</header>
+<style>
+.ded{max-width:560px;margin:30px auto 0;padding:0 18px;text-align:center;font-size:21px;font-style:italic;color:#ecdcb8}
+.ded b{display:block;font-family:"Playfair Display",Georgia,serif;color:var(--gold);font-size:26px;margin-top:12px}
+</style>
+<p class="ded">Mamá Margarita, la flor más hermosa.<br>
+Esperaste siete años por mí, perdonaste con un corazón más grande que el mundo y trabajaste sin descanso para sacarnos adelante.<br>
+Esta canción es tu historia, y nosotros somos tu bendición.
+<b>Te queremos, Diego y Juan</b></p>
+<style>
+main{max-width:560px;margin:36px auto 60px;padding:0 18px}
+main h2{font-size:30px;text-align:center;margin-bottom:18px}
+.sec{margin-bottom:18px}
+.lab{font-family:"Playfair Display",Georgia,serif;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:#c9a24a}
+.ln{font-weight:600;font-size:19px}
+.bg{font-style:italic;color:#e2b955}
+.rep{font-style:italic;color:#d8c49a}
+</style>
+<main><h2>Letra</h2><div id="lyr"></div></main>
+<script>
+{
+const T=`[Intro]
+(Mamá... la bendición)
+(Dios me lo bendiga, mijo)
+
+[Verso 1]
+Era muy jovencita cuando conoció a mi viejo,
+los vecinos con sus hijos y ella mirando de lejos.
+Siete años de espera, de rodillas cada noche,
+pidiéndole a Dios un hijo sin un solo reproche.
+
+[Verso 2]
+Tuvo que operarse, valiente como ninguna,
+le puso el pecho al miedo con la fe por fortuna.
+Y Dios le escuchó el ruego después de tanta espera:
+por fin llegué yo a su cuna, su primera primavera.
+
+[Coro]
+La bendición, mamá (Dios me lo bendiga)
+Tu alma es pura y tu oración me abriga.
+La bendición, mamá (Dios me lo bendiga)
+Diego y Juan, tus bendiciones, por toda la vida.
+
+[Verso 3]
+Después se fue su madre y el dolor le partió el alma,
+y la vida le dio golpes que le quitaron la calma.
+Mi viejo se equivocó y una herida le dejó,
+pero ella con su grandeza el perdón le regaló.
+Y por esa alma tan grande, Dios le pagó con amor:
+me regaló a mi hermano Juan, mi regalo mayor.
+
+[Coro]
+(repite)
+
+[Verso 4]
+Mi viejo se fue pa' América a buscar un mejor mañana,
+y ella se quedó luchando, trabajando cada semana.
+Años de sacrificio, manos cansadas sin quejarse,
+sacando adelante a sus hijos sin dejar de levantarse.
+
+[Puente]
+Siempre tiene una mano pa' sus hermanas queridas,
+pa' sus amigas mayores, pa' sanarles las heridas.
+Un alma tan pura que el cielo la tiene apartada,
+y sus bendiciones, mamá, siempre son escuchadas.
+
+[Coro final]
+(repite)
+
+[Final]
+Mamá... todo lo que somos es por ti.
+Te queremos. Diego y Juan.
+(Dios me los bendiga)`;
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const line=l=>l==='(repite)'?`<div class="ln rep">(repite)</div>`:`<div class="ln">${esc(l).replace(/\(([^)]*)\)/g,'<span class="bg">($1)</span>')}</div>`;
+document.getElementById('lyr').innerHTML=T.split('\n\n').map(b=>{const L=b.split('\n');return `<div class="sec"><div class="lab">${esc(L[0].slice(1,-1))}</div>${L.slice(1).map(line).join('')}</div>`}).join('');
+const a=document.getElementById('a'),p=document.getElementById('play');
+p.addEventListener('click',()=>{if(a.paused)a.play().catch(()=>{});else a.pause()});
+a.addEventListener('play',()=>p.textContent='❚❚ Pausa');
+a.addEventListener('pause',()=>p.textContent='▶ Escuchar');
+}
+</script>
+</body></html>
