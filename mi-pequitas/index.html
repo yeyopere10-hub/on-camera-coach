@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mi Pequitas</title>
+<meta name="robots" content="noindex">
+<meta property="og:title" content="Mi Pequitas">
+<meta property="og:description" content="Bachata · De Luis para Sandra Liliana">
+<meta property="og:image" content="https://yeyopere10-hub.github.io/on-camera-coach/mi-pequitas/cover.jpg">
+<meta name="claude:search" content="Página de una canción de bachata dedicada a una pareja. Muestra la portada, un botón para escuchar, una dedicatoria y la letra completa. Fondo oscuro con detalles dorados.">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0d0905;color:#f3e6c8;font:19px/1.5 "Cormorant Garamond",Georgia,serif}
+h1,h2{font-family:"Playfair Display",Georgia,serif;font-style:italic;color:#e6c062;line-height:1.05;margin:0}
+header,main,.ded{max-width:600px;margin:auto;padding:0 16px;text-align:center}
+header{padding-top:20px}
+img{width:100%;display:block;border-radius:10px;box-shadow:0 10px 40px #000}
+h1{font-size:clamp(38px,10vw,52px);margin-top:18px}
+.by{color:#b9a37a;font-size:17px;margin:6px 0 18px}
+#play{font:inherit;font-weight:700;font-size:22px;background:#e6c062;color:#1a1205;border:0;border-radius:40px;padding:14px 34px;min-height:58px;cursor:pointer}
+#play:disabled{opacity:.6;cursor:default}
+audio{width:100%;margin-top:16px}
+.ded{margin-top:30px;font-size:22px;font-style:italic}
+main{margin:36px auto 60px;text-align:left}
+main h2{text-align:center;font-size:30px;margin-bottom:18px}
+.lab{font-family:"Playfair Display",Georgia,serif;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:#c9a24a}
+.sec{margin-bottom:18px}
+</style></head><body>
+<header>
+<img src="cover.jpg" alt="Portada de Mi Pequitas: una pareja bailando bachata">
+<h1>Mi Pequitas</h1>
+<div class="by">Bachata · De Luis para Sandra Liliana</div>
+<button id="play">▶ Escuchar</button>
+<audio id="a" src="mi-pequitas.mp3" controls preload="metadata"></audio>
+</header>
+<p class="ded">Con todo mi amor, mi pequitas,<br>hoy, mañana y siempre.</p>
+<main><h2>Letra</h2><div id="lyr"></div></main>
+<script>
+const T=`Verso 1
+Junio del diecinueve, en la América School,
+no sabía que la vida me traía tu luz.
+Empezaste de amiga, la que escucha y calla,
+y poquito a poquito me ganaste el alma.
+
+Pre-Coro
+Para octubre mis ojos te miraban distinto,
+y sin darnos cuenta compartimos el nido.
+
+Coro
+Si volviera a nacer, volvería a buscarte,
+si volviera a encontrarte, volvería a enamorarme,
+y si mil vidas tuviera, Sandra Liliana,
+en las mil te elegiría, hoy, siempre y mañana.
+
+Verso 2
+En el dos mil veinte conocimos la verdad,
+y juntos aprendimos a Jehová amar.
+Pusimos restaurante con sudor e ilusión,
+la pandemia lo cerró, pero nunca a los dos.
+
+Verso 3
+En agosto del veintidós yo te pedí la mano,
+y el diecisiete de septiembre fue mi día soñado.
+Cuando partió tu padre yo sentí tu dolor,
+aquí están mis abrazos, y Jehová con los dos.
+
+Puente
+No sé cuántas pruebas faltan por venir,
+pero sé que contigo las quiero vivir,
+envejecer despacio cogido de tu mano,
+por toda la eternidad, así, enamorados.
+
+Coro
+Si volviera a nacer, volvería a buscarte,
+si volviera a encontrarte, volvería a enamorarme,
+y si mil vidas tuviera, Sandra Liliana,
+en las mil te elegiría, hoy, siempre y mañana.
+
+Final
+Con todo mi amor, mi pequitas,
+hoy, mañana y siempre.`;
+document.getElementById('lyr').innerHTML=T.split('\n\n').map(b=>{const L=b.split('\n');return `<div class="sec"><div class="lab">${L[0]}</div>${L.slice(1).join('<br>')}</div>`}).join('');
+const a=document.getElementById('a'),p=document.getElementById('play');
+function missing(){p.textContent='La canción llega pronto';p.disabled=true;a.hidden=true}
+a.addEventListener('error',missing);
+if(a.error)missing();
+p.addEventListener('click',()=>{if(a.paused)a.play().catch(()=>{});else a.pause()});
+a.addEventListener('play',()=>p.textContent='❚❚ Pausa');
+a.addEventListener('pause',()=>p.textContent='▶ Escuchar');
+</script>
+</body></html>
